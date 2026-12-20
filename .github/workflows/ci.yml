@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          node-version: "24"
+          cache: true
+      - run: vp check
+      - run: vp test
+      - run: vp pack
+      - name: Check dist/ is up to date
+        run: |
+          if [ -n "$(git status --porcelain dist/)" ]; then
+            echo "::error::dist/ is out of date. Run 'vp pack' and commit the result."
+            git status --short dist/
+            git diff --stat dist/
+            exit 1
+          fi
+
+  test-hello:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: hello
+        uses: ./hello
+        with:
+          who-to-greet: CI
+      - name: Check output
+        env:
+          GREETING: ${{ steps.hello.outputs.greeting }}
+        run: |
+          echo "greeting=$GREETING time=${{ steps.hello.outputs.time }}"
+          test "$GREETING" = "Hello, CI!"
+
+  test-cleanup-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: demo
+        uses: ./cleanup-demo
+      - name: File exists during the job
+        run: test -f "${{ steps.demo.outputs.path }}"
+      # The post step deletes the file after this job's last step.

@@ -1,0 +1,16 @@
+name: cleanup-demo
+description: Demo of pre/main/post steps; creates a temp file in main and removes it in post.
+inputs:
+  content:
+    description: Text written to the temporary file.
+    required: false
+    default: |
+      temporary data
+outputs:
+  path:
+    description: Path of the temporary file (removed when the job ends).
+runs:
+  using: node24
+  pre: pre.js
+  main: main.js
+  post: post.js
