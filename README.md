@@ -1,4 +1,4 @@
-# actions
+# `actions`
 
 Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
@@ -13,17 +13,20 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 | [`hello`](hello/)               | Greet someone and output the greeting.                                        |
 | [`cleanup-demo`](cleanup-demo/) | Demo of `pre`/`main`/`post` steps: creates a temp file, removes it in `post`. |
 
-### hello
+### `hello`
 
 ```yaml
 - id: hello
   uses: FlavioAmurrioCS/actions/hello@v1
   with:
     who-to-greet: Mona # default: World
-- run: echo "${{ steps.hello.outputs.greeting }} at ${{ steps.hello.outputs.time }}"
+- run: echo "$GREETING at $TIME"
+  env:
+    GREETING: ${{ steps.hello.outputs.greeting }}
+    TIME: ${{ steps.hello.outputs.time }}
 ```
 
-### cleanup-demo
+### `cleanup-demo`
 
 ```yaml
 - id: demo
@@ -35,10 +38,14 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
 ## How it works
 
-- `src/actions/<name>.ts` holds each action's code. It exports `pre`, `main` and/or `post`.
-- `src/index.ts` holds the registry and `run(name, phase)`. Each action is loaded lazily, so it gets its own chunk.
-- `vp pack` bundles everything, `@actions/core` included, into one committed `dist/`. Actions run without `node_modules`.
-- `<name>/action.yml` (`runs.using: node24`) plus one-line shims: `<name>/main.js` calls `run("<name>")`.
+- `src/actions/<name>.ts` contains each action's code and exports `pre`, `main`
+  and/or `post`.
+- `src/index.ts` holds the registry and `run(name, phase)`. Each action is
+  loaded lazily, so it gets its own chunk.
+- `vp pack` bundles everything, `@actions/core` included, into one committed
+  `dist/`. Actions run without `node_modules`.
+- `<name>/action.yml` (`runs.using: node24`) plus one-line shims:
+  `<name>/main.js` calls `run("<name>")`.
 
 ### Adding an action
 

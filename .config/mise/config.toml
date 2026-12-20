@@ -1,0 +1,40 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
+[settings]
+disable_update_warning = true
+experimental = true
+idiomatic_version_file_enable_tools = ["pnpm"]
+lockfile_platforms = ["macos-arm64", "linux-arm64", "linux-x64"]
+
+[tools]
+node = "24"
+pnpm = "12.30.1"
+viteplus = "1.11.1"
+"github:jdx/arbitre" = "3.1.0"
+"github:owenlamont/ryl" = "0.30.1"
+rumdl = "0.4.2"
+shellcheck = "0.12.0"
+tombi = "1.12.0"
+vale = "3.32.0"
+zizmor = "1.33.1"
+pre-commit = "4.7.0"
+python = "3.15.3"
+
+[deps.pnpm]
+auto = true
+
+[tasks.setup]
+description = "Sync vale styles and install the pre-commit hooks"
+depends = ["setup:*"]
+
+[tasks."setup:vale"]
+description = "Download the vale styles if they are missing or outdated"
+run = "vale sync --if-needed --plain-progress"
+
+[tasks."setup:pre-commit"]
+description = "Install the pre-commit git hook and its environments"
+run = "pre-commit install --install-hooks"
+
+[tasks.lint]
+description = "Run all pre-commit hooks on every file"
+run = "pre-commit run --all-files"

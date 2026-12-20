@@ -1,0 +1,9 @@
+Vite
+Vitest
+Rolldown
+tsdown
+Oxlint
+Oxfmt
+pnpm
+Renovate
+monorepo

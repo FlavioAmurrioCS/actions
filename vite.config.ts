@@ -26,6 +26,7 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: ["dist/**"],
+    // Lock files are generated; tombi formats TOML (see .pre-commit-config.yaml).
+    ignorePatterns: ["dist/**", ".config/mise/locks/**", "**/*.toml"],
   },
 });
