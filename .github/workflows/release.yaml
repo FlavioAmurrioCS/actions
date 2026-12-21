@@ -40,3 +40,5 @@ jobs:
         with:
           version: ${{ steps.latest.outputs.version }}
           notes-file: ${{ steps.latest.outputs.notes-file }}
+          # Users pin these actions as @v1, so v1 follows every release.
+          move-major: true

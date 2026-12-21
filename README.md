@@ -144,12 +144,23 @@ Outputs: `changed`, `pr-number` and `pr-url`.
 | `version`    | required           | `vX.Y.Z`                                             |
 | `sha`        | the workflow's SHA | Commit to tag                                        |
 | `notes-file` | none               | Notes, without the `##` heading; none generates them |
-| `move-major` | `true`             | Point `vX` at the release                            |
+| `move-major` | `false`            | Point `vX` at the release                            |
 | `move-minor` | `false`            | Point `vX.Y` at the release                          |
 | `token`      | `github.token`     | Needs `contents: write`                              |
 
 Outputs: `released` and `release-url`. When the version's tag already exists,
 it does nothing and sets `released` to `false`, so it never moves `vX` back.
+
+In a GitHub Actions repository, where users pin `@v1`, turn on `move-major`
+so `v1` follows every release:
+
+```yaml
+- uses: FlavioAmurrioCS/actions/release@v1
+  with:
+    version: ${{ steps.latest.outputs.version }}
+    notes-file: ${{ steps.latest.outputs.notes-file }}
+    move-major: true
+```
 
 #### Fragments from other jobs
 

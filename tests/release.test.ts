@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -51,11 +51,17 @@ beforeEach(() => {
   tags.clear();
   inputs.set("version", "v1.2.3");
   inputs.set("token", "t");
-  inputs.set("move-major", "true");
 });
 
 describe("release", () => {
+  it("leaves the major tag alone by default", () => {
+    // The runner fills in defaults from action.yml, so check the default there.
+    const actionYml = readFileSync(new URL("../release/action.yml", import.meta.url), "utf8");
+    expect(actionYml).toMatch(/move-major:\n(?: {4}.*\n)*? {4}default: "false"/);
+  });
+
   it("tags the commit, creates the major tag and releases with the notes", async () => {
+    inputs.set("move-major", "true");
     const notes = join(mkdtempSync(join(tmpdir(), "release-")), "v1.2.3.md");
     writeFileSync(notes, "## v1.2.3 - 2026-12-21\n\n### Fixed\n\n- A bug.\n");
     inputs.set("notes-file", notes);
@@ -78,6 +84,7 @@ describe("release", () => {
   });
 
   it("force-moves existing major and minor tags", async () => {
+    inputs.set("move-major", "true");
     tags.set("v1", "old-sha");
     tags.set("v1.2", "old-sha");
     inputs.set("move-minor", "true");
@@ -88,7 +95,7 @@ describe("release", () => {
     expect(tags.get("v1.2")).toBe("new-sha");
   });
 
-  it("generates notes without a notes file and leaves vX alone when asked", async () => {
+  it("generates notes without a notes file and leaves vX alone when move-major is off", async () => {
     inputs.set("move-major", "false");
     await main();
     expect(tags.has("v1")).toBe(false);
@@ -97,7 +104,8 @@ describe("release", () => {
     );
   });
 
-  it("does nothing when the version is already tagged", async () => {
+  it("does nothing when the version is already tagged, even with move-major on", async () => {
+    inputs.set("move-major", "true");
     tags.set("v1.2.3", "old-sha");
     tags.set("v1", "old-sha");
     await main();

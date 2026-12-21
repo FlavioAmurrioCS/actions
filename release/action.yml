@@ -17,9 +17,11 @@ inputs:
     required: false
     default: ""
   move-major:
-    description: Point `vX` at the release, so `@vX` users get it.
+    description: >-
+      Point `vX` at the release, so `@vX` users get it. Turn it on in GitHub Actions repositories, where users
+      pin a major version.
     required: false
-    default: "true"
+    default: "false"
   move-minor:
     description: Point `vX.Y` at the release too.
     required: false
