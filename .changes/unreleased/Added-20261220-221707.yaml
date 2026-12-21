@@ -1,0 +1,3 @@
+kind: Added
+body: '`sticky-comment` action: renders report fragments into one PR comment, edited in place, and into the job summary.'
+time: 2026-12-20T22:17:07.629403-05:00
