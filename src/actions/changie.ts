@@ -4,9 +4,10 @@ import { which } from "@actions/io";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { stripHeading } from "../lib/changelog.ts";
+import { demoteHeadings, stripHeading } from "../lib/changelog.ts";
 import { CHANGES_DIR, fragmentDir, writeFragment } from "../lib/fragment.ts";
 import { tagExists } from "../lib/git.ts";
+import { headSha } from "../lib/github-env.ts";
 
 const SEMVER = /^v\d+\.\d+\.\d+$/;
 const BUMPS = new Set(["auto", "major", "minor", "patch"]);
@@ -92,8 +93,12 @@ async function batch(): Promise<void> {
     id: "changie",
     title: `Release ${version}`,
     status: "neutral",
-    summary: `Rolls ${fragments.length} changelog ${fragments.length === 1 ? "entry" : "entries"} into \`${version}\`.`,
-    details: notes,
+    // The commit the release is cut from, shown next to the summary.
+    sha: headSha(),
+    summary: `Rolls ${fragments.length} changelog ${fragments.length === 1 ? "entry" : "entries"} into \`${version}\``,
+    // The notes are the point of a release PR: show them, nested under the section title.
+    details: demoteHeadings(notes),
+    detailsOpen: true,
   });
 }
 

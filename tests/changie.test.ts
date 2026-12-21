@@ -71,7 +71,10 @@ describe("batch", () => {
   it("rolls fragments into a release and writes a fragment for sticky-pr", async () => {
     addFragment("Added", "A new action.");
     inputs.set("initial-version", "v1.0.0");
+    vi.stubEnv("GITHUB_SHA", "abc1234def");
+    vi.stubEnv("GITHUB_EVENT_PATH", "");
     await main();
+    vi.unstubAllEnvs();
 
     expect(outputs.get("changed")).toBe("true");
     expect(outputs.get("version")).toBe("v1.0.0");
@@ -82,8 +85,11 @@ describe("batch", () => {
     expect(fragment).toMatchObject({
       id: "changie",
       title: "Release v1.0.0",
-      summary: "Rolls 1 changelog entry into `v1.0.0`.",
-      details: "### Added\n\n- A new action.",
+      sha: "abc1234def",
+      summary: "Rolls 1 changelog entry into `v1.0.0`",
+      // Nested under the section title, and shown expanded.
+      details: "#### Added\n\n- A new action.",
+      detailsOpen: true,
     });
   });
 

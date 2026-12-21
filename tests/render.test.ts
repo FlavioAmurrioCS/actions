@@ -36,6 +36,11 @@ describe("renderSection", () => {
     expect(md).toContain("<summary>Details</summary>\n\nboom");
   });
 
+  it("shows details expanded when the fragment asks", () => {
+    const md = renderSection(fragment({ details: "notes", detailsOpen: true }));
+    expect(md).toContain("<details open>\n<summary>Details</summary>\n\nnotes");
+  });
+
   it("collapses items when nothing failed", () => {
     const md = renderSection(fragment({ items: [{ name: "a", status: "success" }] }));
     expect(md).toContain("<details>\n<summary>1 checks</summary>");

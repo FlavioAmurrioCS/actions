@@ -183,13 +183,16 @@ job's fragments as an artifact. Then download them all in the job that runs
   "summary": "11 passed · 1 failed · 0 skipped",
   "items": [{ "name": "vale", "status": "failure", "note": "exit code 1" }],
   "details": "markdown, shown collapsed",
+  "detailsOpen": false,
   "runUrl": "https://github.com/…/actions/runs/…",
   "order": 1
 }
 ```
 
 `status` is one of `success`, `failure`, `skipped` or `neutral`. Only
-`version`, `id`, `title` and `status` are required. See `src/lib/fragment.ts`.
+`version`, `id`, `title` and `status` are required. `detailsOpen` shows the
+details expanded, which the `changie` action uses for release notes. See
+`src/lib/fragment.ts`.
 
 ## How it works
 
