@@ -1,0 +1,42 @@
+always pass..............................................................Passed
+- hook id: always-pass
+- duration: 0s
+fail loudly..............................................................Failed
+- hook id: fail-loud
+- duration: 0s
+- exit code: 3
+
+boom - bad thing
+second line
+
+fix end of file..........................................................Failed
+- hook id: fix-eof
+- duration: 0s
+- files were modified by this hook
+only python..........................................(no files to check)Skipped
+- hook id: only-py
+pre-commit hook(s) made changes.
+If you are seeing this message in CI, reproduce locally with: `pre-commit run --all-files`.
+To run `pre-commit` as part of git workflow, use `pre-commit install`.
+All changes made by hooks:
+diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml
+index 88737b6..6bc3c3a 100644
+--- a/.pre-commit-config.yaml
++++ b/.pre-commit-config.yaml
+@@ -8,7 +8,7 @@ repos:
+         pass_filenames: false
+       - id: fail-loud
+         name: fail loudly
+-        entry: sh -c 'echo "boom: bad thing"; echo "second line"; exit 3'
++        entry: sh -c 'echo boom - bad thing; echo second line; exit 3'
+         language: system
+         pass_filenames: false
+       - id: fix-eof
+diff --git a/a.txt b/a.txt
+index b6fc4c6..ce01362 100644
+--- a/a.txt
++++ b/a.txt
+@@ -1 +1 @@
+-hello
+\ No newline at end of file
++hello

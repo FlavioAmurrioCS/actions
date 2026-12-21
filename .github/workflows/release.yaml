@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+---
+# Tags main when a release PR from prepare-release.yaml merges, moves the
+# major tag so `@vX` users get it, and creates the GitHub Release.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .changes/v*.md
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the tags and the GitHub Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: changie
+      - id: latest
+        uses: ./changie # zizmor: ignore[self-repository]
+        with:
+          command: latest
+      # Does nothing when the version is already tagged.
+      - if: ${{ steps.latest.outputs.version != '' }}
+        uses: ./release # zizmor: ignore[self-repository]
+        with:
+          version: ${{ steps.latest.outputs.version }}
+          notes-file: ${{ steps.latest.outputs.notes-file }}

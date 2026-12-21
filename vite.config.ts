@@ -1,0 +1,38 @@
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  pack: {
+    entry: ["src/index.ts"],
+    format: "esm",
+    platform: "node",
+    target: "node24",
+    // Emit `.js` (package is `"type": "module"`), so shims import `../dist/index.js`.
+    fixedExtension: false,
+    dts: false,
+    clean: true,
+    // dist/ is committed: stable chunk names keep diffs readable.
+    outputOptions: { chunkFileNames: "[name].js" },
+    deps: {
+      // Actions run without node_modules: bundle every dependency into dist/.
+      alwaysBundle: [/.*/],
+      onlyBundle: false,
+    },
+  },
+  lint: {
+    ignorePatterns: ["dist/**"],
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
+  },
+  fmt: {
+    // Generated files keep their generator's format; tombi formats TOML (see .pre-commit-config.yaml).
+    ignorePatterns: [
+      "dist/**",
+      ".config/mise/locks/**",
+      "**/*.toml",
+      ".changes/**",
+      "CHANGELOG.md",
+    ],
+  },
+});

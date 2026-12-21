@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+---
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only the build tools; versions come from .config/mise/config.toml.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: node pnpm viteplus changie # changie: tests/changie.test.ts runs the real CLI
+      - run: vp install --frozen-lockfile
+      - run: vp check
+      - run: vp test
+      - run: vp pack
+      - name: Check dist/ is up to date
+        run: |
+          if [ -n "$(git status --porcelain dist/)" ]; then
+            echo "::error::dist/ is out of date. Run 'vp pack' and commit the result."
+            git status --short dist/
+            git diff --stat dist/
+            exit 1
+          fi
+
+  # Uses this repo's own pre-commit and sticky-comment actions on itself.
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # sticky-comment edits one PR comment in place
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The hooks need nearly every tool in .config/mise/config.toml, so install them all.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - name: Install dependencies
+        run: vp install --frozen-lockfile
+      # Vale styles are gitignored, so a fresh checkout needs them.
+      - run: vale sync
+      - uses: ./pre-commit # zizmor: ignore[self-repository]
+      - if: ${{ always() }}
+        uses: ./sticky-comment # zizmor: ignore[self-repository]

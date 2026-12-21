@@ -1,0 +1,3 @@
+kind: Added
+body: '`changie` action: rolls changie fragments into a release (`batch`) or reads the latest version (`latest`).'
+time: 2026-12-20T22:49:13.195937-05:00

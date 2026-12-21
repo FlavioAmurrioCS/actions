@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: release
+description: >-
+  Tag a vX.Y.Z release, move the vX major tag to it, and create the GitHub Release. Does nothing when the tag
+  already exists.
+inputs:
+  version:
+    description: Version to release, `vX.Y.Z`.
+    required: true
+  sha:
+    description: Commit to tag. Defaults to the workflow's commit.
+    required: false
+    default: ""
+  notes-file:
+    description: Release notes, such as `.changes/<version>.md`. Its `##` heading is dropped. Empty generates notes.
+    required: false
+    default: ""
+  move-major:
+    description: Point `vX` at the release, so `@vX` users get it.
+    required: false
+    default: "true"
+  move-minor:
+    description: Point `vX.Y` at the release too.
+    required: false
+    default: "false"
+  token:
+    description: "Token with `contents: write`."
+    required: false
+    default: ${{ github.token }}
+outputs:
+  released:
+    description: "`false` when the tag already existed."
+  release-url:
+    description: URL of the created GitHub Release.
+runs:
+  using: node24
+  main: main.js

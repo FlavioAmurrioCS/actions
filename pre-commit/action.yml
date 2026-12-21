@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: pre-commit
+description: >-
+  Run pre-commit (or prek) and write a report fragment for the sticky-comment action. Expects pre-commit or
+  prek, and the hooks' tools, on PATH.
+inputs:
+  runner:
+    description: "`pre-commit`, `prek`, or `auto`: pre-commit when it's on PATH, otherwise prek."
+    required: false
+    default: auto
+  args:
+    description: Arguments for `<runner> run`. `--verbose --color=never` are always added.
+    required: false
+    default: --all-files --show-diff-on-failure
+  cache:
+    description: >-
+      Cache the runner's hook environments, keyed on `.pre-commit-config.yaml`, the runner version and the
+      OS, like the upstream pre-commit action.
+    required: false
+    default: "true"
+  id:
+    description: Fragment id. A later fragment with the same id replaces this section of the comment.
+    required: false
+    default: pre-commit
+  title:
+    description: Section title in the comment. Defaults to the id.
+    required: false
+    default: ""
+  order:
+    description: >-
+      Position of the section in the comment. Sections with an order come first, lowest first; sections
+      without one follow, sorted by id.
+    required: false
+    default: ""
+  fragment-dir:
+    description: Where to write the fragment. Defaults to `$RUNNER_TEMP/pr-report`.
+    required: false
+    default: ""
+outputs:
+  result:
+    description: "`success` or `failure`."
+  fragment:
+    description: Path of the fragment file.
+runs:
+  using: node24
+  main: main.js
