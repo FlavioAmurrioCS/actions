@@ -1,0 +1,3 @@
+# Built by `vp pack`. Collapsed in GitHub PR diffs; shown as binary by `git diff`.
+# See the full diff with `git diff --text -- dist/`.
+dist/** -diff linguist-generated=true
