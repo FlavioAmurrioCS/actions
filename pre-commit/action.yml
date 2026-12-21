@@ -13,6 +13,12 @@ inputs:
     description: Arguments for `<runner> run`. `--verbose --color=never` are always added.
     required: false
     default: --all-files --show-diff-on-failure
+  skip:
+    description: >-
+      Hook ids to skip: one per line, comma-separated, or a JSON array. Added to any `SKIP` already in the
+      environment.
+    required: false
+    default: ""
   cache:
     description: >-
       Cache the runner's hook environments, keyed on `.pre-commit-config.yaml`, the runner version and the

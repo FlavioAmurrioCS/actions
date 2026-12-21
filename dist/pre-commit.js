@@ -42494,7 +42494,7 @@ function buildPreCommitFragment(run, options) {
 		title: options.title,
 		status: ok ? "success" : "failure",
 		sha: options.sha,
-		summary: run.hooks.length ? `${count("success")} passed · ${count("failure")} failed · ${count("skipped")} skipped` : `exit code ${options.exitCode}`,
+		summary: (run.hooks.length ? `${count("success")} passed · ${count("failure")} failed · ${count("skipped")} skipped` : `exit code ${options.exitCode}`) + (options.skip?.length ? ` (skip: ${options.skip.join(", ")})` : ""),
 		items: run.hooks.map((hook) => ({
 			name: hook.id ?? hook.name,
 			status: hook.status,
@@ -42504,6 +42504,51 @@ function buildPreCommitFragment(run, options) {
 		runUrl: options.runUrl,
 		order: options.order
 	};
+}
+/**
+* Parses the `skip` input: a JSON array of strings, or ids separated by
+* newlines or commas. Blank items and lines starting with `#` are dropped.
+*/
+function parseSkip(input) {
+	const text = input.trim();
+	if (text.startsWith("[")) {
+		let ids;
+		try {
+			ids = JSON.parse(text);
+		} catch {
+			throw new Error(`skip starts with "[" but isn't a JSON array: ${text}`);
+		}
+		if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) throw new Error(`skip must be a JSON array of strings: ${text}`);
+		return ids.map((id) => id.trim()).filter(Boolean);
+	}
+	return text.split("\n").filter((line) => !line.trim().startsWith("#")).flatMap((line) => line.split(",")).map((id) => id.trim()).filter(Boolean);
+}
+/** Adds ids to an existing `SKIP` value, keeping its order and dropping duplicates. */
+function mergeSkip(existing, ids) {
+	const current = (existing ?? "").split(",").map((id) => id.trim());
+	return [...new Set([...current, ...ids].filter(Boolean))];
+}
+/** The config file `args` points at with `-c`/`--config`, or the default one. */
+function configFile(args) {
+	for (const [i, arg] of args.entries()) {
+		if (arg === "-c" || arg === "--config") return args[i + 1];
+		if (arg.startsWith("--config=")) return arg.slice(9);
+	}
+	return CONFIG_FILES.find((file) => existsSync(file));
+}
+/** Hook ids and aliases in a pre-commit config, which is what `SKIP` matches. */
+function configuredHookIds(config) {
+	const ids = /* @__PURE__ */ new Set();
+	for (const match of config.matchAll(/^\s*(?:-\s+)?(?:id|alias):\s*["']?([^\s"'#]+)/gm)) ids.add(match[1]);
+	return ids;
+}
+/** Skip ids that match no hook, so a typo doesn't leave a hook running unnoticed. */
+async function unknownSkipIds(runner, args, skip, output) {
+	if (runner === "prek") return [...output.matchAll(/selector `SKIP=([^`]+)` did not match any hooks/g)].map((match) => match[1]);
+	const file = configFile(args);
+	if (!file || !existsSync(file)) return [];
+	const ids = configuredHookIds(await readFile(file, "utf8"));
+	return skip.filter((id) => !ids.has(id));
 }
 /** `auto` picks pre-commit when it's on PATH, otherwise prek. */
 async function resolveRunner(input) {
@@ -42563,29 +42608,41 @@ async function main() {
 	const id = getInput("id") || "pre-commit";
 	const order = getInput("order");
 	const runner = await resolveRunner(getInput("runner"));
+	const skip = mergeSkip(process.env.SKIP, parseSkip(getInput("skip")));
 	const command = [
+		skip.length ? `SKIP=${skip.join(",")}` : "",
 		runner,
 		"run",
 		...args
-	].join(" ");
+	].filter(Boolean).join(" ");
 	const result = await withCache(runner, getBooleanInput("cache"), () => getExecOutput(runner, [
 		"run",
 		...args,
 		"--verbose",
 		"--color=never"
-	], { ignoreReturnCode: true }));
-	const fragment = buildPreCommitFragment(parsePreCommitOutput(`${result.stdout}\n${result.stderr}`), {
+	], {
+		ignoreReturnCode: true,
+		env: skip.length ? {
+			...process.env,
+			SKIP: skip.join(",")
+		} : void 0
+	}));
+	const output = `${result.stdout}\n${result.stderr}`;
+	const unknown = await unknownSkipIds(runner, args, skip, output);
+	for (const id of unknown) warning(`skip: "${id}" matches no hook, so nothing was skipped for it.`);
+	const fragment = buildPreCommitFragment(parsePreCommitOutput(output), {
 		id,
 		title: getInput("title") || id,
 		exitCode: result.exitCode,
 		command,
 		sha: headSha(),
 		runUrl: runUrl(),
-		order: order ? Number(order) : void 0
+		order: order ? Number(order) : void 0,
+		skip: skip.filter((id) => !unknown.includes(id))
 	});
 	const file = await writeFragment(fragmentDir(getInput("fragment-dir")), fragment);
 	setOutput("result", fragment.status);
 	setOutput("fragment", file);
 	if (result.exitCode !== 0) setFailed(`${command} failed (${fragment.summary})`);
 }
-export { buildPreCommitFragment, cacheDir, cacheKey, main, parsePreCommitOutput, resolveRunner };
+export { buildPreCommitFragment, cacheDir, cacheKey, configFile, configuredHookIds, main, mergeSkip, parsePreCommitOutput, parseSkip, resolveRunner };

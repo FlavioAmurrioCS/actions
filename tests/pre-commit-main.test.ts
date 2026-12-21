@@ -1,9 +1,10 @@
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const inputs = new Map<string, string>();
+let runStderr = "";
 const onPath = new Set<string>();
 
 vi.mock("@actions/core", () => ({
@@ -22,7 +23,7 @@ vi.mock("@actions/exec", () => ({
     if (args[0] === "--version") return { exitCode: 0, stdout: `${tool} 1.2.3\n`, stderr: "" };
     if (args.join(" ") === "cache dir")
       return { exitCode: 0, stdout: "/home/u/.cache/prek\n", stderr: "" };
-    return { exitCode: 0, stdout: "ok......Passed\n- hook id: ok\n", stderr: "" };
+    return { exitCode: 0, stdout: "ok......Passed\n- hook id: ok\n", stderr: runStderr };
   }),
 }));
 vi.mock("@actions/cache", () => ({
@@ -38,8 +39,10 @@ const { cacheDir, main, resolveRunner } = await import("../src/actions/pre-commi
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
   inputs.clear();
   onPath.clear();
+  runStderr = "";
   inputs.set("fragment-dir", await mkdtemp(join(tmpdir(), "pre-commit-main-")));
   // Point the pre-commit cache at a folder that exists so saving is attempted.
   process.env.PRE_COMMIT_HOME = tmpdir();
@@ -113,5 +116,47 @@ describe("main", () => {
     await main();
     expect(core.warning).toHaveBeenCalledWith(expect.stringContaining("cache service down"));
     expect(core.setFailed).not.toHaveBeenCalled();
+  });
+
+  it("passes skip to the runner as SKIP, added to the environment's", async () => {
+    onPath.add("prek");
+    vi.stubEnv("SKIP", "ryl");
+    inputs.set("skip", "vale\nzizmor");
+    await main();
+    const options = vi.mocked(getExecOutput).mock.calls.find((c) => c[1]![0] === "run")![2]!;
+    expect(options.env?.SKIP).toBe("ryl,vale,zizmor");
+    expect(options.env?.PATH).toBe(process.env.PATH);
+  });
+
+  it("leaves the environment alone without skip", async () => {
+    onPath.add("prek");
+    await main();
+    const options = vi.mocked(getExecOutput).mock.calls.find((c) => c[1]![0] === "run")![2]!;
+    expect(options.env).toBeUndefined();
+  });
+
+  it("warns about skip ids missing from the pre-commit config", async () => {
+    onPath.add("pre-commit");
+    const dir = await mkdtemp(join(tmpdir(), "pre-commit-config-"));
+    const config = join(dir, "config.yaml");
+    await writeFile(config, "repos:\n  - repo: local\n    hooks:\n      - id: vale\n");
+    inputs.set("args", `--all-files -c ${config}`);
+    inputs.set("skip", "vale,valee");
+    await main();
+    expect(core.warning).toHaveBeenCalledTimes(1);
+    expect(core.warning).toHaveBeenCalledWith(expect.stringContaining('"valee" matches no hook'));
+    // The summary names only ids that turned a hook off.
+    const fragment = JSON.parse(
+      await readFile(vi.mocked(core.setOutput).mock.calls[1]![1], "utf8"),
+    );
+    expect(fragment.summary).toMatch(/\(skip: vale\)$/);
+  });
+
+  it("turns prek's unmatched selector warning into an annotation", async () => {
+    onPath.add("prek");
+    inputs.set("skip", "valee");
+    runStderr = "warning: selector `SKIP=valee` did not match any hooks\n";
+    await main();
+    expect(core.warning).toHaveBeenCalledWith(expect.stringContaining('"valee" matches no hook'));
   });
 });
