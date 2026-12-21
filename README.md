@@ -8,15 +8,24 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
 ## Actions
 
-| Action                              | Description                                             |
-| ----------------------------------- | ------------------------------------------------------- |
-| [`pre-commit`](pre-commit/)         | Run pre-commit and write a report fragment.             |
-| [`sticky-comment`](sticky-comment/) | Collect fragments into one PR comment, edited in place. |
+| Action                              | Description                                                |
+| ----------------------------------- | ---------------------------------------------------------- |
+| [`pre-commit`](pre-commit/)         | Run pre-commit or prek and write a report fragment.        |
+| [`sticky-comment`](sticky-comment/) | Collect report fragments into one PR comment.              |
+| [`changie`](changie/)               | Roll changie fragments into a release, or read the latest. |
+| [`sticky-pr`](sticky-pr/)           | Commit changes to one branch and open or update its PR.    |
+| [`release`](release/)               | Tag a release, move the major tag, create the Release.     |
 
-Producer actions such as `pre-commit` write **fragments**: small JSON files
-that each describe one result (see the format below).
-`sticky-comment` reads every fragment and renders them as sections of one PR
-comment and of the job summary.
+The actions pass **fragments** to each other: small JSON files that each
+describe one result (see the format below). Reports and changes go in separate
+folders so they don't mix:
+
+- **Reports**, such as lint results, go to `$RUNNER_TEMP/pr-report`.
+  `sticky-comment` renders them as sections of one PR comment and of the job
+  summary.
+- **Changes**, such as a release roll-up, go to `$RUNNER_TEMP/pr-changes`.
+  `sticky-pr` renders them as the description of the PR it opens for those
+  changes.
 
 ```yaml
 permissions:
@@ -82,6 +91,64 @@ Outputs: `comment-id` and `comment-url`.
   a read-only token.
 - **Concurrent runs:** two workflows updating the comment at once can overwrite
   each other. Give the workflows a `concurrency` group.
+
+### `changie`
+
+Expects `changie` on PATH, such as from `jdx/mise-action`.
+
+| Input             | Default                   | Description                                        |
+| ----------------- | ------------------------- | -------------------------------------------------- |
+| `command`         | `batch`                   | `batch` or `latest`                                |
+| `version`         | `auto`                    | batch: `auto`, `major`, `minor`, `patch`, `vX.Y.Z` |
+| `initial-version` | none                      | batch: first release for a bump keyword            |
+| `fragment-dir`    | `$RUNNER_TEMP/pr-changes` | batch: where to write the fragment                 |
+
+- **`batch`** runs `changie batch` and `changie merge`. It refuses a version
+  whose tag exists, so check out with `fetch-depth: 0`. Without pending
+  fragments it sets `changed` to `false` and does nothing. Otherwise it writes
+  a change fragment with the release notes.
+- **`latest`** outputs the latest released version, or an empty string before
+  the first release.
+
+Outputs: `changed`, `version` and `notes-file` (`.changes/<version>.md`).
+
+### `sticky-pr`
+
+| Input            | Default                   | Description                          |
+| ---------------- | ------------------------- | ------------------------------------ |
+| `branch`         | required                  | Branch to force-push                 |
+| `base`           | default branch            | Base branch of the PR                |
+| `title`          | the only fragment's title | PR title                             |
+| `commit-message` | the title                 | Commit message                       |
+| `add-paths`      | everything                | Paths to commit                      |
+| `fragment-dir`   | `$RUNNER_TEMP/pr-changes` | Change fragments for the description |
+| `token`          | `github.token`            | See below                            |
+
+Outputs: `changed`, `pr-number` and `pr-url`.
+
+- **Updates in place:** each run commits on top of the checkout and
+  force-pushes `branch`, then updates the open PR or opens one.
+- **Combines changes:** steps before it each change files and write a change
+  fragment. The PR description gets a section per fragment.
+- **Token:** the token is passed as a header, never written to `.git/config`.
+  PRs opened with `github.token` don't trigger workflows, so CI doesn't run on
+  them. Pass a GitHub App token or PAT if it should. With `github.token`, turn
+  on "Allow GitHub Actions to create and approve pull requests" in Settings,
+  Actions, General.
+
+### `release`
+
+| Input        | Default            | Description                                          |
+| ------------ | ------------------ | ---------------------------------------------------- |
+| `version`    | required           | `vX.Y.Z`                                             |
+| `sha`        | the workflow's SHA | Commit to tag                                        |
+| `notes-file` | none               | Notes, without the `##` heading; none generates them |
+| `move-major` | `true`             | Point `vX` at the release                            |
+| `move-minor` | `false`            | Point `vX.Y` at the release                          |
+| `token`      | `github.token`     | Needs `contents: write`                              |
+
+Outputs: `released` and `release-url`. When the version's tag already exists,
+it does nothing and sets `released` to `false`, so it never moves `vX` back.
 
 #### Fragments from other jobs
 
@@ -168,15 +235,20 @@ it by hand. All actions share one version.
 - **Kinds decide the version bump.** Removed is a major bump. Added, Changed
   and Deprecated are minor. Fixed and Security are patch.
 
-- **Release** with `mise run release [version]`. The version is `auto` (the
-  default), `major`, `minor`, `patch` or an explicit `vX.Y.Z`. It rolls the
-  fragments into `.changes/<version>.md` and `CHANGELOG.md`, and refuses a
-  version whose tag already exists. The first release names `v1.0.0`
-  explicitly, since `auto` would start at `v0.1.0`.
+- **Releases are automated.** When entries reach `main`,
+  `prepare-release.yaml` opens or updates a `chore(release): vX.Y.Z` PR with
+  the `changie` and `sticky-pr` actions. Merging it makes `release.yaml` tag
+  the merge commit, move `v1`, and create the GitHub Release with the
+  changelog notes. To pick the version, run the workflow by hand:
+  `gh workflow run prepare-release.yaml -f version=minor`.
 
-- **Tag** the release commit, then move the major tag so `@v1` follows it:
+- **The first release is v1.0.0.** `prepare-release.yaml` passes
+  `initial-version: v1.0.0`, since changie's `auto` would start at v0.1.0.
 
-  ```sh
-  git tag v1.2.3 && git push origin v1.2.3
-  git tag -f v1 && git push -f origin v1
-  ```
+- **The release PR doesn't run CI.** GitHub Actions opens it, and PRs opened
+  with the workflow token don't trigger workflows. It only changes
+  `CHANGELOG.md` and `.changes/`.
+
+- **Locally,** `mise run release [version]` does the same roll-up, with
+  `auto` (the default), `major`, `minor`, `patch` or `vX.Y.Z`. It refuses a
+  version whose tag already exists.

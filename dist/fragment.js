@@ -8,12 +8,16 @@ const STATUSES = /* @__PURE__ */ new Set([
 	"skipped",
 	"neutral"
 ]);
-/** Directory shared by producers and `sticky-comment` within one job. */
-function defaultFragmentDir() {
-	return join(process.env.RUNNER_TEMP || tmpdir(), "pr-report");
+/** Reports for `sticky-comment`, such as lint results. */
+const REPORT_DIR = "pr-report";
+/** Descriptions of file changes for `sticky-pr`, such as a release roll-up. */
+const CHANGES_DIR = "pr-changes";
+/** Directory shared by producers and their consumer within one job. */
+function defaultFragmentDir(name = REPORT_DIR) {
+	return join(process.env.RUNNER_TEMP || tmpdir(), name);
 }
-function fragmentDir(input) {
-	return input.trim() || defaultFragmentDir();
+function fragmentDir(input, name = REPORT_DIR) {
+	return input.trim() || defaultFragmentDir(name);
 }
 /** File-name safe form of a fragment id. */
 function fragmentFileName(id) {
@@ -52,4 +56,4 @@ async function readFragments(dir) {
 	}
 	return [...byId.values()];
 }
-export { readFragments as n, writeFragment as r, fragmentDir as t };
+export { writeFragment as i, fragmentDir as n, readFragments as r, CHANGES_DIR as t };

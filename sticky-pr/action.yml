@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: sticky-pr
+description: >-
+  Commit the working-tree changes to one branch and open or update a single PR for it. The PR description is
+  built from change fragments.
+inputs:
+  branch:
+    description: Branch to force-push. Each run replaces it with one fresh commit on top of the checkout.
+    required: true
+  base:
+    description: Base branch of the PR. Defaults to the repository's default branch.
+    required: false
+    default: ""
+  title:
+    description: PR title. Defaults to the only fragment's title, or "Automated changes".
+    required: false
+    default: ""
+  commit-message:
+    description: Defaults to the title.
+    required: false
+    default: ""
+  add-paths:
+    description: Paths to commit, one per line or comma-separated. Defaults to every change.
+    required: false
+    default: ""
+  fragment-dir:
+    description: Directory to read change fragments from. Defaults to `$RUNNER_TEMP/pr-changes`.
+    required: false
+    default: ""
+  key:
+    description: Identifies the fragment sections in the description.
+    required: false
+    default: sticky-pr
+  token:
+    description: >-
+      Token with `contents: write` and `pull-requests: write`. PRs opened with `github.token` don't trigger
+      workflows; use a GitHub App token or PAT for CI to run on them.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  changed:
+    description: "`false` when there was nothing to commit."
+  pr-number:
+    description: Number of the opened or updated PR.
+  pr-url:
+    description: URL of the opened or updated PR.
+runs:
+  using: node24
+  main: main.js

@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: changie
+description: >-
+  Roll changie fragments into a release (batch), or read the latest released version (latest). Expects changie
+  on PATH.
+inputs:
+  command:
+    description: "`batch`: run `changie batch` and `changie merge`. `latest`: output the latest released version."
+    required: false
+    default: batch
+  version:
+    description: "batch: `auto`, `major`, `minor`, `patch` or `vX.Y.Z`."
+    required: false
+    default: auto
+  initial-version:
+    description: >-
+      batch: the version for the first release when `version` is a bump keyword, such as `v1.0.0`. Empty
+      follows changie, whose `auto` starts at v0.1.0.
+    required: false
+    default: ""
+  fragment-dir:
+    description: "batch: where to write the fragment for sticky-pr. Defaults to `$RUNNER_TEMP/pr-changes`."
+    required: false
+    default: ""
+outputs:
+  changed:
+    description: "batch: `true` when fragments were rolled into a release, `false` when there were none."
+  version:
+    description: The released (batch) or latest (latest) version. Empty when there's none.
+  notes-file:
+    description: Path of the version's notes, `.changes/<version>.md`.
+runs:
+  using: node24
+  main: main.js

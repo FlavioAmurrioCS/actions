@@ -35,13 +35,18 @@ export interface Fragment {
 
 const STATUSES: ReadonlySet<string> = new Set(["success", "failure", "skipped", "neutral"]);
 
-/** Directory shared by producers and `sticky-comment` within one job. */
-export function defaultFragmentDir(): string {
-  return join(process.env.RUNNER_TEMP || tmpdir(), "pr-report");
+/** Reports for `sticky-comment`, such as lint results. */
+export const REPORT_DIR = "pr-report";
+/** Descriptions of file changes for `sticky-pr`, such as a release roll-up. */
+export const CHANGES_DIR = "pr-changes";
+
+/** Directory shared by producers and their consumer within one job. */
+export function defaultFragmentDir(name = REPORT_DIR): string {
+  return join(process.env.RUNNER_TEMP || tmpdir(), name);
 }
 
-export function fragmentDir(input: string): string {
-  return input.trim() || defaultFragmentDir();
+export function fragmentDir(input: string, name = REPORT_DIR): string {
+  return input.trim() || defaultFragmentDir(name);
 }
 
 /** File-name safe form of a fragment id. */

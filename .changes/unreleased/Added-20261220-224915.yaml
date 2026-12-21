@@ -1,0 +1,3 @@
+kind: Added
+body: '`release` action: tags a `vX.Y.Z` release, moves the `vX` major tag, and creates the GitHub Release.'
+time: 2026-12-20T22:49:15.350727-05:00

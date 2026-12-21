@@ -5,8 +5,11 @@ import { c as setFailed } from "./core.js";
 * only loads the code of the action it executes.
 */
 const registry = {
+	changie: () => import("./changie.js"),
 	"pre-commit": () => import("./pre-commit.js"),
-	"sticky-comment": () => import("./sticky-comment.js")
+	release: () => import("./release.js"),
+	"sticky-comment": () => import("./sticky-comment.js"),
+	"sticky-pr": () => import("./sticky-pr.js")
 };
 const actionNames = Object.keys(registry);
 /** Entry point used by every `<action>/<phase>.js` shim. */

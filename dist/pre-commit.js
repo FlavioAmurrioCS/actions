@@ -24,7 +24,7 @@ import * as fs from "fs";
 import { existsSync as existsSync$1, writeFileSync } from "fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { r as writeFragment, t as fragmentDir } from "./fragment.js";
+import { i as writeFragment, n as fragmentDir } from "./fragment.js";
 import { createRequire as __createRequire } from "node:module";
 function __require() {
 	const require = __createRequire(import.meta.url);

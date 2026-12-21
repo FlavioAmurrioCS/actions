@@ -9,8 +9,11 @@ export type ActionModule = Partial<Record<Phase, () => Promise<void> | void>>;
  * only loads the code of the action it executes.
  */
 const registry: Record<string, () => Promise<ActionModule>> = {
+  changie: () => import("./actions/changie.ts"),
   "pre-commit": () => import("./actions/pre-commit.ts"),
+  release: () => import("./actions/release.ts"),
   "sticky-comment": () => import("./actions/sticky-comment.ts"),
+  "sticky-pr": () => import("./actions/sticky-pr.ts"),
 };
 
 export const actionNames = Object.keys(registry);
