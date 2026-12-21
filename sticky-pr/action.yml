@@ -34,8 +34,8 @@ inputs:
     default: sticky-pr
   token:
     description: >-
-      Token with `contents: write` and `pull-requests: write`. PRs opened with `github.token` don't trigger
-      workflows; use a GitHub App token or PAT for CI to run on them.
+      Token with `contents: write` and `pull-requests: write`. With `github.token`, CI on the PR may wait for
+      approval on the run page; a GitHub App token or PAT makes CI run as on any other PR.
     required: false
     default: ${{ github.token }}
 outputs:
