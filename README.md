@@ -52,6 +52,7 @@ still gets posted.
 | -------------- | ------------------------------------ | ------------------------------ |
 | `runner`       | `auto`                               | `pre-commit`, `prek` or `auto` |
 | `args`         | `--all-files --show-diff-on-failure` | Arguments for `<runner> run`   |
+| `skip`         | none                                 | Hook ids to skip, see below    |
 | `cache`        | `true`                               | Cache the hook environments    |
 | `id`           | `pre-commit`                         | Fragment id, the section key   |
 | `title`        | the id                               | Section title                  |
@@ -61,11 +62,26 @@ still gets posted.
 Outputs: `result` (`success` or `failure`) and `fragment` (its path).
 
 - **Runner:** `auto` uses pre-commit when it's on PATH, otherwise prek.
+
+- **Skip:** hook ids to skip, one per line, comma-separated, or as a JSON
+  array. They're added to any `SKIP` already set in the environment, and the
+  summary names them. An id that matches no hook gets a warning annotation.
+
+  ```yaml
+  - uses: FlavioAmurrioCS/actions/pre-commit@v1
+    with:
+      skip: |
+        vale
+        # zizmor runs in its own workflow
+        zizmor
+  ```
+
 - **Cache:** saves the runner's cache folder. For pre-commit that's
   `PRE_COMMIT_HOME` or `~/.cache/pre-commit`. For prek it's
   `prek cache dir`. The key covers the root `.pre-commit-config.yaml`, the
   runner version and the OS, as in the upstream `pre-commit/action`. Cache
   errors only log a warning.
+
 - **Order:** sections that set `order` come first, lowest first. Sections
   without one follow, sorted by id.
 

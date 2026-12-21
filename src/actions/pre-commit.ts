@@ -127,6 +127,8 @@ export interface FragmentOptions {
   sha?: string;
   runUrl?: string;
   order?: number;
+  /** Hook ids turned off with `skip` or `SKIP`, named in the summary. */
+  skip?: string[];
 }
 
 export function buildPreCommitFragment(run: PreCommitRun, options: FragmentOptions): Fragment {
@@ -151,9 +153,11 @@ export function buildPreCommitFragment(run: PreCommitRun, options: FragmentOptio
     title: options.title,
     status: ok ? "success" : "failure",
     sha: options.sha,
-    summary: run.hooks.length
-      ? `${count("success")} passed · ${count("failure")} failed · ${count("skipped")} skipped`
-      : `exit code ${options.exitCode}`,
+    summary:
+      (run.hooks.length
+        ? `${count("success")} passed · ${count("failure")} failed · ${count("skipped")} skipped`
+        : `exit code ${options.exitCode}`) +
+      (options.skip?.length ? ` (skip: ${options.skip.join(", ")})` : ""),
     items: run.hooks.map((hook) => ({
       name: hook.id ?? hook.name,
       status: hook.status,
@@ -163,6 +167,74 @@ export function buildPreCommitFragment(run: PreCommitRun, options: FragmentOptio
     runUrl: options.runUrl,
     order: options.order,
   };
+}
+
+/**
+ * Parses the `skip` input: a JSON array of strings, or ids separated by
+ * newlines or commas. Blank items and lines starting with `#` are dropped.
+ */
+export function parseSkip(input: string): string[] {
+  const text = input.trim();
+  if (text.startsWith("[")) {
+    let ids: unknown;
+    try {
+      ids = JSON.parse(text);
+    } catch {
+      throw new Error(`skip starts with "[" but isn't a JSON array: ${text}`);
+    }
+    if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
+      throw new Error(`skip must be a JSON array of strings: ${text}`);
+    }
+    return ids.map((id) => id.trim()).filter(Boolean);
+  }
+  return text
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("#"))
+    .flatMap((line) => line.split(","))
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+/** Adds ids to an existing `SKIP` value, keeping its order and dropping duplicates. */
+export function mergeSkip(existing: string | undefined, ids: string[]): string[] {
+  const current = (existing ?? "").split(",").map((id) => id.trim());
+  return [...new Set([...current, ...ids].filter(Boolean))];
+}
+
+/** The config file `args` points at with `-c`/`--config`, or the default one. */
+export function configFile(args: string[]): string | undefined {
+  for (const [i, arg] of args.entries()) {
+    if (arg === "-c" || arg === "--config") return args[i + 1];
+    if (arg.startsWith("--config=")) return arg.slice("--config=".length);
+  }
+  return CONFIG_FILES.find((file) => existsSync(file));
+}
+
+/** Hook ids and aliases in a pre-commit config, which is what `SKIP` matches. */
+export function configuredHookIds(config: string): Set<string> {
+  const ids = new Set<string>();
+  for (const match of config.matchAll(/^\s*(?:-\s+)?(?:id|alias):\s*["']?([^\s"'#]+)/gm)) {
+    ids.add(match[1]!);
+  }
+  return ids;
+}
+
+/** Skip ids that match no hook, so a typo doesn't leave a hook running unnoticed. */
+async function unknownSkipIds(
+  runner: Runner,
+  args: string[],
+  skip: string[],
+  output: string,
+): Promise<string[]> {
+  if (runner === "prek") {
+    // prek accepts project selectors too, and already reports the ones that match nothing.
+    const unmatched = [...output.matchAll(/selector `SKIP=([^`]+)` did not match any hooks/g)];
+    return unmatched.map((match) => match[1]!);
+  }
+  const file = configFile(args);
+  if (!file || !existsSync(file)) return [];
+  const ids = configuredHookIds(await readFile(file, "utf8"));
+  return skip.filter((id) => !ids.has(id));
 }
 
 export type Runner = "pre-commit" | "prek";
@@ -240,16 +312,26 @@ export async function main(): Promise<void> {
   const id = core.getInput("id") || "pre-commit";
   const order = core.getInput("order");
   const runner = await resolveRunner(core.getInput("runner"));
-  const command = [runner, "run", ...args].join(" ");
+  const skip = mergeSkip(process.env.SKIP, parseSkip(core.getInput("skip")));
+  const command = [skip.length ? `SKIP=${skip.join(",")}` : "", runner, "run", ...args]
+    .filter(Boolean)
+    .join(" ");
 
   // --verbose prints each hook's id; --color=never keeps ANSI codes out of the parse.
   const result = await withCache(runner, core.getBooleanInput("cache"), () =>
     getExecOutput(runner, ["run", ...args, "--verbose", "--color=never"], {
       ignoreReturnCode: true,
+      env: skip.length ? { ...process.env, SKIP: skip.join(",") } : undefined,
     }),
   );
 
-  const run = parsePreCommitOutput(`${result.stdout}\n${result.stderr}`);
+  const output = `${result.stdout}\n${result.stderr}`;
+  const unknown = await unknownSkipIds(runner, args, skip, output);
+  for (const id of unknown) {
+    core.warning(`skip: "${id}" matches no hook, so nothing was skipped for it.`);
+  }
+
+  const run = parsePreCommitOutput(output);
   const fragment = buildPreCommitFragment(run, {
     id,
     title: core.getInput("title") || id,
@@ -258,6 +340,7 @@ export async function main(): Promise<void> {
     sha: headSha(),
     runUrl: runUrl(),
     order: order ? Number(order) : undefined,
+    skip: skip.filter((id) => !unknown.includes(id)),
   });
   const file = await writeFragment(fragmentDir(core.getInput("fragment-dir")), fragment);
 
