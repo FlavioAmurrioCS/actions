@@ -8,38 +8,114 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
 ## Actions
 
-| Action                          | Description                                                                   |
-| ------------------------------- | ----------------------------------------------------------------------------- |
-| [`hello`](hello/)               | Greet someone and output the greeting.                                        |
-| [`cleanup-demo`](cleanup-demo/) | Demo of `pre`/`main`/`post` steps: creates a temp file, removes it in `post`. |
+| Action                              | Description                                             |
+| ----------------------------------- | ------------------------------------------------------- |
+| [`pre-commit`](pre-commit/)         | Run pre-commit and write a report fragment.             |
+| [`sticky-comment`](sticky-comment/) | Collect fragments into one PR comment, edited in place. |
 
-### `hello`
-
-```yaml
-- id: hello
-  uses: FlavioAmurrioCS/actions/hello@v1
-  with:
-    who-to-greet: Mona # default: World
-- run: echo "$GREETING at $TIME"
-  env:
-    GREETING: ${{ steps.hello.outputs.greeting }}
-    TIME: ${{ steps.hello.outputs.time }}
-```
-
-### `cleanup-demo`
+Producer actions such as `pre-commit` write **fragments**: small JSON files
+that each describe one result (see the format below).
+`sticky-comment` reads every fragment and renders them as sections of one PR
+comment and of the job summary.
 
 ```yaml
-- id: demo
-  uses: FlavioAmurrioCS/actions/cleanup-demo@v1
-  with:
-    content: hello # optional
-- run: cat "${{ steps.demo.outputs.path }}" # the file is deleted when the job ends
+permissions:
+  contents: read
+  pull-requests: write
+
+steps:
+  - uses: actions/checkout@v7
+  # pre-commit and the hooks' tools must be on PATH, for example via mise.
+  - uses: jdx/mise-action@v5
+  - uses: FlavioAmurrioCS/actions/pre-commit@v1
+  - if: ${{ always() }}
+    uses: FlavioAmurrioCS/actions/sticky-comment@v1
 ```
+
+### `pre-commit`
+
+Runs `pre-commit run <args> --verbose --color=never`. It writes the fragment,
+then fails the step if pre-commit failed. Run `sticky-comment` with
+`if: always()` so the report still gets posted.
+
+| Input          | Default                              | Description                      |
+| -------------- | ------------------------------------ | -------------------------------- |
+| `args`         | `--all-files --show-diff-on-failure` | Arguments for `pre-commit run`   |
+| `id`           | `pre-commit`                         | Fragment id, the section key     |
+| `title`        | the id                               | Section title                    |
+| `order`        | `100`                                | Section sort key, lower is first |
+| `fragment-dir` | `$RUNNER_TEMP/pr-report`             | Where to write the fragment      |
+
+Outputs: `result` (`success` or `failure`) and `fragment` (its path).
+
+### `sticky-comment`
+
+| Input          | Default                  | Description                           |
+| -------------- | ------------------------ | ------------------------------------- |
+| `fragment-dir` | `$RUNNER_TEMP/pr-report` | Reads `*.json` fragments, recursively |
+| `key`          | `pr-report`              | Separate keys make separate comments  |
+| `github-token` | `github.token`           | Needs `pull-requests: write`          |
+
+Outputs: `comment-id` and `comment-url`.
+
+- **One comment per key.** The first run creates it; later runs edit it in
+  place, so re-runs don't notify subscribers. Duplicates get deleted.
+- **Section-level updates.** Each fragment replaces only the section with the
+  same id. Sections from other jobs or workflows stay as they are.
+- **Outdated sections.** A kept section whose commit isn't the PR head gets an
+  "Outdated" warning.
+- **Size limit.** When the comment would pass GitHub's 65,536-character limit,
+  details get truncated first.
+- **Not a PR, or a PR from a fork:** writes the job summary only. Fork PRs get
+  a read-only token.
+- **Concurrent runs:** two workflows updating the comment at once can overwrite
+  each other. Give the workflows a `concurrency` group.
+
+#### Fragments from other jobs
+
+Fragments live in one job's `$RUNNER_TEMP`. To combine jobs, upload each
+job's fragments as an artifact. Then download them all in the job that runs
+`sticky-comment`:
+
+```yaml
+# In each producer job, after the action:
+- if: ${{ always() }}
+  uses: actions/upload-artifact@v7
+  with:
+    name: pr-report-${{ github.job }}
+    path: ${{ runner.temp }}/pr-report
+# In the reporting job:
+- uses: actions/download-artifact@v8
+  with:
+    pattern: pr-report-*
+    path: ${{ runner.temp }}/pr-report
+- uses: FlavioAmurrioCS/actions/sticky-comment@v1
+```
+
+#### Fragment format
+
+```json
+{
+  "version": 1,
+  "id": "pre-commit",
+  "title": "pre-commit",
+  "status": "failure",
+  "sha": "5b0f027…",
+  "summary": "11 passed · 1 failed · 0 skipped",
+  "items": [{ "name": "vale", "status": "failure", "note": "exit code 1" }],
+  "details": "markdown, shown collapsed",
+  "runUrl": "https://github.com/…/actions/runs/…",
+  "order": 100
+}
+```
+
+`status` is one of `success`, `failure`, `skipped` or `neutral`. Only
+`version`, `id`, `title` and `status` are required. See `src/lib/fragment.ts`.
 
 ## How it works
 
 - `src/actions/<name>.ts` contains each action's code and exports `pre`, `main`
-  and/or `post`.
+  and/or `post`. Shared code is in `src/lib/`.
 - `src/index.ts` holds the registry and `run(name, phase)`. Each action is
   loaded lazily, so it gets its own chunk.
 - `vp pack` bundles everything, `@actions/core` included, into one committed

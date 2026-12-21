@@ -1,3 +1,3 @@
 import { run } from "../dist/index.js";
 
-await run("cleanup-demo", "main");
+await run("pre-commit");

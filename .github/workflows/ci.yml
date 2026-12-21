@@ -38,36 +38,30 @@ jobs:
             exit 1
           fi
 
-  test-hello:
+  # Uses this repo's own pre-commit and sticky-comment actions on itself.
+  report:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # sticky-comment edits one PR comment in place
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - id: hello
-        uses: ./hello # zizmor: ignore[self-repository]
-        with:
-          who-to-greet: CI
-      - name: Check output
-        env:
-          GREETING: ${{ steps.hello.outputs.greeting }}
-          TIME: ${{ steps.hello.outputs.time }}
+      # Installs the tools pinned in .config/mise/config.toml (pre-commit, vale, vp, ...).
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - name: Install dependencies
+        run: vp install --frozen-lockfile
+      # Vale styles are gitignored. GitHub release downloads fail now and then, so retry.
+      - name: Sync Vale styles
         run: |
-          echo "greeting=$GREETING time=$TIME"
-          test "$GREETING" = "Hello, CI!"
-
-  test-cleanup-demo:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: demo
-        uses: ./cleanup-demo # zizmor: ignore[self-repository]
-      - name: File exists during the job
-        env:
-          FILE: ${{ steps.demo.outputs.path }}
-        run: test -f "$FILE"
-        # The post step deletes the file after this job's last step.
+          for attempt in 1 2 3; do
+            vale sync && exit 0
+            echo "::warning::vale sync failed (attempt ${attempt}/3), retrying"
+            sleep 2
+          done
+          exit 1
+      - uses: ./pre-commit # zizmor: ignore[self-repository]
+      - if: ${{ always() }}
+        uses: ./sticky-comment # zizmor: ignore[self-repository]

@@ -1,12 +1,12 @@
-import { a as setFailed } from "./core.js";
+import { i as setFailed } from "./core.js";
 // src/index.ts
 /**
 * Every action, loaded lazily so each one ends up in its own chunk and a run
 * only loads the code of the action it executes.
 */
 const registry = {
-	hello: () => import("./hello.js"),
-	"cleanup-demo": () => import("./cleanup-demo.js")
+	"pre-commit": () => import("./pre-commit.js"),
+	"sticky-comment": () => import("./sticky-comment.js")
 };
 const actionNames = Object.keys(registry);
 /** Entry point used by every `<action>/<phase>.js` shim. */

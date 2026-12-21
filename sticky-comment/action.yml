@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: sticky-comment
+description: >-
+  Collect report fragments into one pull request comment, edited in place on every run, and the job summary.
+inputs:
+  fragment-dir:
+    description: Directory to read `*.json` fragments from, recursively. Defaults to `$RUNNER_TEMP/pr-report`.
+    required: false
+    default: ""
+  key:
+    description: Identifies the comment. Use different keys for separate comments on the same PR.
+    required: false
+    default: pr-report
+  github-token:
+    description: "Token with `pull-requests: write` permission."
+    required: false
+    default: ${{ github.token }}
+outputs:
+  comment-id:
+    description: ID of the created or updated comment. Empty when no comment was posted.
+  comment-url:
+    description: URL of the created or updated comment. Empty when no comment was posted.
+runs:
+  using: node24
+  main: main.js
