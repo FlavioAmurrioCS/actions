@@ -260,8 +260,10 @@ mise run lint   # every pre-commit hook on every file
 it by hand. All actions share one version.
 
 - **Add an entry** for every user-facing change with `changie new`. It writes
-  a fragment to `.changes/unreleased/`. Changes that only touch CI or docs
-  don't need one.
+  a fragment to `.changes/unreleased/`. Changes that only touch CI, tests or
+  docs don't need one. The `changelog-check` hook requires one when a branch
+  changes `dist/` or an `action.yml`, and its result shows in the CI comment.
+  To commit without one, run `SKIP=changelog-check git commit`.
 
 - **Kinds decide the version bump.** Removed is a major bump. Added, Changed
   and Deprecated are minor. Fixed and Security are patch.
