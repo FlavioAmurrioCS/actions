@@ -1,3 +1,0 @@
-kind: Added
-body: '`pre-commit` action: `skip` input with hook ids to skip, one per line, comma-separated, or as a JSON array. The summary names them, and an id that matches no hook gets a warning.'
-time: 2026-12-21T00:30:04.730172-05:00

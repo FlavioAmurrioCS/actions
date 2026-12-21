@@ -1,5 +1,15 @@
 # actions Change Log
 
+## v1.1.0 - 2026-12-21
+
+### Added
+
+- `pre-commit` action: `skip` input with hook ids to skip, one per line, comma-separated, or as a JSON array. The summary names them, and an id that matches no hook gets a warning.
+
+### Changed
+
+- `release` action: `move-major` defaults to `false`, since most projects keep no moving major tag. Set `move-major: true` in GitHub Actions repositories, where users pin `@vX`.
+
 ## v1.0.0 - 2026-12-21
 
 ### Added
