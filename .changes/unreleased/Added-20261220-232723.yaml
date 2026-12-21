@@ -1,0 +1,3 @@
+kind: Added
+body: Fragments can set `detailsOpen` to show their details expanded. The `changie` action uses it, so release PRs show their notes.
+time: 2026-12-20T23:27:23.723936-05:00

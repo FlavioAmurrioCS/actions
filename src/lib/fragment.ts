@@ -28,6 +28,8 @@ export interface Fragment {
   items?: FragmentItem[];
   /** Free-form markdown, shown collapsed. Truncated first when the comment is too long. */
   details?: string;
+  /** Show `details` expanded, for content that is the point of the section, such as release notes. */
+  detailsOpen?: boolean;
   runUrl?: string;
   /** Sections with an order come first, lowest first; sections without one follow, by id. */
   order?: number;

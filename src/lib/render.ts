@@ -67,7 +67,7 @@ export function renderSection(fragment: Fragment, maxDetails = Infinity): string
   if (fragment.details && maxDetails > 0) {
     lines.push(
       "",
-      "<details>",
+      fragment.detailsOpen ? "<details open>" : "<details>",
       "<summary>Details</summary>",
       "",
       truncateMarkdown(fragment.details, maxDetails),

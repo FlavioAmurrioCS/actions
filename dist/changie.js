@@ -2,9 +2,10 @@ import { a as info, g as which, i as getInput, l as setOutput, p as getExecOutpu
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { t as stripHeading } from "./changelog.js";
+import { n as stripHeading, t as demoteHeadings } from "./changelog.js";
 import { i as writeFragment, n as fragmentDir, t as CHANGES_DIR } from "./fragment.js";
 import { i as tagExists } from "./git.js";
+import { n as headSha } from "./github-env.js";
 // src/actions/changie.ts
 const SEMVER = /^v\d+\.\d+\.\d+$/;
 const BUMPS = /* @__PURE__ */ new Set([
@@ -80,8 +81,10 @@ async function batch() {
 		id: "changie",
 		title: `Release ${version}`,
 		status: "neutral",
-		summary: `Rolls ${fragments.length} changelog ${fragments.length === 1 ? "entry" : "entries"} into \`${version}\`.`,
-		details: notes
+		sha: headSha(),
+		summary: `Rolls ${fragments.length} changelog ${fragments.length === 1 ? "entry" : "entries"} into \`${version}\``,
+		details: demoteHeadings(notes),
+		detailsOpen: true
 	});
 }
 async function latest() {

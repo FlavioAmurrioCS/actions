@@ -19,12 +19,13 @@ import { Readable as Readable$1 } from "stream";
 import http from "node:http";
 import https from "node:https";
 import zlib from "node:zlib";
-import fs$1, { existsSync, readFileSync } from "node:fs";
+import fs$1, { existsSync } from "node:fs";
 import * as fs from "fs";
 import { existsSync as existsSync$1, writeFileSync } from "fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { i as writeFragment, n as fragmentDir } from "./fragment.js";
+import { n as headSha, r as runUrl, t as codeBlock } from "./github-env.js";
 import { createRequire as __createRequire } from "node:module";
 function __require() {
 	const require = __createRequire(import.meta.url);
@@ -42391,31 +42392,6 @@ function saveCacheV2(paths_1, key_1, options_1) {
 		}
 		return cacheId;
 	});
-}
-// src/lib/github-env.ts
-/** The triggering event's payload; empty outside Actions. Avoids loading @actions/github. */
-function eventPayload() {
-	const path = process.env.GITHUB_EVENT_PATH;
-	if (!path) return {};
-	try {
-		return JSON.parse(readFileSync(path, "utf8"));
-	} catch {
-		return {};
-	}
-}
-/** The commit the results describe: a PR's head, otherwise the pushed commit. */
-function headSha() {
-	return eventPayload().pull_request?.head?.sha || process.env.GITHUB_SHA || void 0;
-}
-function runUrl() {
-	const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: id } = process.env;
-	return server && repo && id ? `${server}/${repo}/actions/runs/${id}` : void 0;
-}
-/** Fenced code block whose fence is longer than any backtick run in `text`. */
-function codeBlock(text, lang = "") {
-	const longest = Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length));
-	const fence = "`".repeat(longest + 1);
-	return `${fence}${lang}\n${text}\n${fence}`;
 }
 // src/actions/pre-commit.ts
 /** Removes the indent shared by all non-blank lines (prek indents hook output). */
