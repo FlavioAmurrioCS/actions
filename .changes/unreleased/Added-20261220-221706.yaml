@@ -1,3 +1,0 @@
-kind: Added
-body: '`pre-commit` action: runs pre-commit or prek, caches hook environments, and writes a report fragment.'
-time: 2026-12-20T22:17:06.552484-05:00
