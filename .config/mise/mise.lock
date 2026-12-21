@@ -134,6 +134,12 @@ checksum_source = "mise-versions"
 url = "https://github.com/pre-commit/pre-commit/releases/download/v4.7.0/pre-commit-4.7.0.pyz"
 url_api = "https://api.github.com/repos/pre-commit/pre-commit/releases/assets/637459099"
 
+[[tools."pypi:system-hooks"]]
+version = "2026.12.21"
+backend = "pypi:system-hooks"
+specifiers = ["2026.12.21"]
+uv = { path = "locks/pypi-system-hooks/2026.12.21", digest = "sha256:b843e6459f913850dc950c8771a09b2f5ebc3ee266b390cdc8f766db78d28a71" }
+
 [[tools.python]]
 version = "3.15.3"
 backend = "core:python"
@@ -221,6 +227,29 @@ provenance = "github-attestations"
 checksum = "sha256:84b81a11b2ad176496d8e244aab65cc92643ca873d500d8e6a83052250e0c15a"
 url = "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/856060807"
+provenance = "github-attestations"
+
+[[tools.uv]]
+version = "0.13.10"
+backend = "aqua:astral-sh/uv"
+specifiers = ["0.13.10"]
+
+[tools.uv."platforms.linux-arm64"]
+checksum = "sha256:14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884668"
+provenance = "github-attestations"
+
+[tools.uv."platforms.linux-x64"]
+checksum = "sha256:bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788885027"
+provenance = "github-attestations"
+
+[tools.uv."platforms.macos-arm64"]
+checksum = "sha256:e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884643"
 provenance = "github-attestations"
 
 [[tools.vale]]

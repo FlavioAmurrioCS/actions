@@ -6,7 +6,7 @@ default_install_hook_types: [pre-commit, commit-msg]
 exclude: ^(CHANGELOG\.md|\.changes/.*\.md)$
 repos:
   - repo: https://github.com/FlavioAmurrioCS/system-hooks
-    rev: v2026.12.20 # Run `pre-commit autoupdate` to get the latest
+    rev: v2026.12.21 # Run `pre-commit autoupdate` to get the latest
     hooks:
       # - id: mado
       # - id: ruff-check
@@ -57,17 +57,11 @@ repos:
       - id: arbitre
       # - id: bash-syntax-check
       - id: changie-check
+      # Shipped code and action inputs need an entry. Docs, tests and CI don't.
+      - id: changelog-check
+        args: [dist/, "*/action.yml"]
+      - id: vp-check
       # - id: mise-fmt
-      # - id: mise-lock
+      - id: mise-lock
       # - id: oxfmt-json
       # - id: oxfmt-yaml
-  - repo: local
-    hooks:
-      # No public vite-plus hook exists; `vp` comes from mise (.config/mise/config.toml).
-      - id: vp-check
-        name: vp check
-        description: Oxfmt format, Oxlint lint and tsrs type check via Vite+
-        entry: vp check --fix
-        language: system
-        types_or: [javascript, jsx, ts, tsx, json, yaml, markdown]
-        pass_filenames: false
