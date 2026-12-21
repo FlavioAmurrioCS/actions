@@ -29,7 +29,7 @@ export interface Fragment {
   /** Free-form markdown, shown collapsed. Truncated first when the comment is too long. */
   details?: string;
   runUrl?: string;
-  /** Sort key for sections; lower comes first, then by id. */
+  /** Sections with an order come first, lowest first; sections without one follow, by id. */
   order?: number;
 }
 

@@ -1,5 +1,12 @@
+import * as cache from "@actions/cache";
 import * as core from "@actions/core";
 import { getExecOutput } from "@actions/exec";
+import { which } from "@actions/io";
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { fragmentDir, writeFragment, type Fragment, type Status } from "../lib/fragment.ts";
 import { codeBlock, headSha, runUrl } from "../lib/github-env.ts";
 
@@ -22,6 +29,13 @@ export interface PreCommitRun {
   other: string;
 }
 
+/** Removes the indent shared by all non-blank lines (prek indents hook output). */
+function dedent(lines: string[]): string {
+  const indents = lines.filter((l) => l.trim()).map((l) => l.match(/^ */)![0].length);
+  const indent = indents.length ? Math.min(...indents) : 0;
+  return lines.map((l) => l.slice(indent)).join("\n");
+}
+
 const STATUS_LINE = /^(.+?)\.{3,}(?:\((.+)\))?(Passed|Failed|Skipped)$/;
 const STATUS: Record<string, Status> = { Passed: "success", Failed: "failure", Skipped: "skipped" };
 
@@ -35,7 +49,7 @@ export function parsePreCommitOutput(text: string): PreCommitRun {
   const finish = () => {
     if (!current) return;
     const { lines, ...hook } = current;
-    hooks.push({ ...hook, output: lines.join("\n").trim() });
+    hooks.push({ ...hook, output: dedent(lines).trim() });
     current = undefined;
   };
 
@@ -151,16 +165,89 @@ export function buildPreCommitFragment(run: PreCommitRun, options: FragmentOptio
   };
 }
 
+export type Runner = "pre-commit" | "prek";
+
+/** `auto` picks pre-commit when it's on PATH, otherwise prek. */
+export async function resolveRunner(input: string): Promise<Runner> {
+  if (input === "pre-commit" || input === "prek") return input;
+  if (input && input !== "auto") {
+    throw new Error(`Unknown runner "${input}". Use auto, pre-commit or prek.`);
+  }
+  if (await which("pre-commit", false)) return "pre-commit";
+  if (await which("prek", false)) return "prek";
+  throw new Error("Neither pre-commit nor prek is on PATH. Install one before this action.");
+}
+
+/** Where the runner keeps hook repos and environments. */
+export async function cacheDir(runner: Runner): Promise<string> {
+  if (runner === "prek") {
+    const { stdout } = await getExecOutput("prek", ["cache", "dir"], { silent: true });
+    return stdout.trim();
+  }
+  return (
+    process.env.PRE_COMMIT_HOME ||
+    join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "pre-commit")
+  );
+}
+
+/** Same inputs as the upstream pre-commit action's key, plus the runner and its version. */
+export async function cacheKey(runner: Runner): Promise<string> {
+  const { stdout: version } = await getExecOutput(runner, ["--version"], { silent: true });
+  const hash = createHash("sha256");
+  for (const file of CONFIG_FILES) {
+    if (existsSync(file)) hash.update(file).update(await readFile(file));
+  }
+  const parts = [
+    `${runner}-hooks-v1`,
+    process.env.RUNNER_OS ?? process.platform,
+    process.arch,
+    version.trim(),
+    process.env.pythonLocation ?? "",
+    hash.digest("hex"),
+  ];
+  return parts.join("|");
+}
+
+const CONFIG_FILES = [".pre-commit-config.yaml", ".pre-commit-config.yml"];
+
+/** Cache problems are warnings: they must never fail the check itself. */
+async function withCache<T>(runner: Runner, enabled: boolean, work: () => Promise<T>): Promise<T> {
+  if (!enabled || !cache.isFeatureAvailable()) return work();
+  let path = "";
+  let key = "";
+  let hit: string | undefined;
+  try {
+    [path, key] = [await cacheDir(runner), await cacheKey(runner)];
+    hit = await cache.restoreCache([path], key);
+    core.info(hit ? `Restored hook cache ${key}` : `No hook cache for ${key}`);
+  } catch (error) {
+    core.warning(`Hook cache restore failed: ${String(error)}`);
+  }
+  const result = await work();
+  if (path && key && !hit && existsSync(path)) {
+    try {
+      await cache.saveCache([path], key);
+      core.info(`Saved hook cache ${key}`);
+    } catch (error) {
+      core.warning(`Hook cache save failed: ${String(error)}`);
+    }
+  }
+  return result;
+}
+
 export async function main(): Promise<void> {
   const args = core.getInput("args").split(/\s+/).filter(Boolean);
   const id = core.getInput("id") || "pre-commit";
   const order = core.getInput("order");
-  const command = ["pre-commit", "run", ...args].join(" ");
+  const runner = await resolveRunner(core.getInput("runner"));
+  const command = [runner, "run", ...args].join(" ");
 
   // --verbose prints each hook's id; --color=never keeps ANSI codes out of the parse.
-  const result = await getExecOutput("pre-commit", ["run", ...args, "--verbose", "--color=never"], {
-    ignoreReturnCode: true,
-  });
+  const result = await withCache(runner, core.getBooleanInput("cache"), () =>
+    getExecOutput(runner, ["run", ...args, "--verbose", "--color=never"], {
+      ignoreReturnCode: true,
+    }),
+  );
 
   const run = parsePreCommitOutput(`${result.stdout}\n${result.stderr}`);
   const fragment = buildPreCommitFragment(run, {

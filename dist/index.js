@@ -1,4 +1,4 @@
-import { i as setFailed } from "./core.js";
+import { c as setFailed } from "./core.js";
 // src/index.ts
 /**
 * Every action, loaded lazily so each one ends up in its own chunk and a run

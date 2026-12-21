@@ -1,0 +1,33 @@
+always pass..............................................................Passed
+- hook id: always-pass
+- duration: 0.00s
+fail loudly..............................................................Failed
+- hook id: fail-loud
+- duration: 0.00s
+- exit code: 3
+
+  boom - bad thing
+  second line
+fix end of file..........................................................Failed
+- hook id: fix-eof
+- duration: 0.00s
+- files were modified by this hook
+only python..........................................(no files to check)Skipped
+All changes made by hooks:
+diff --git a/a.txt b/a.txt
+index b6fc4c6..ce01362 100644
+--- a/a.txt
++++ b/a.txt
+@@ -1 +1 @@
+-hello
+\ No newline at end of file
++hello
+diff --git a/out.txt b/out.txt
+index f652442..1e57737 100644
+--- a/out.txt
++++ b/out.txt
+@@ -41,3 +41,4 @@ index b6fc4c6..ce01362 100644
+ \ No newline at end of file
+ +hello
+ 
++

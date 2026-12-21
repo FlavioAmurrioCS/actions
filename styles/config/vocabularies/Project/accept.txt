@@ -7,3 +7,4 @@ Oxfmt
 pnpm
 Renovate
 monorepo
+prek

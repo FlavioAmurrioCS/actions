@@ -2,13 +2,23 @@
 ---
 name: pre-commit
 description: >-
-  Run pre-commit and write a report fragment for the sticky-comment action. Expects pre-commit and the
-  hooks' tools on PATH.
+  Run pre-commit (or prek) and write a report fragment for the sticky-comment action. Expects pre-commit or
+  prek, and the hooks' tools, on PATH.
 inputs:
+  runner:
+    description: "`pre-commit`, `prek`, or `auto`: pre-commit when it's on PATH, otherwise prek."
+    required: false
+    default: auto
   args:
-    description: Arguments for `pre-commit run`. `--verbose --color=never` are always added.
+    description: Arguments for `<runner> run`. `--verbose --color=never` are always added.
     required: false
     default: --all-files --show-diff-on-failure
+  cache:
+    description: >-
+      Cache the runner's hook environments, keyed on `.pre-commit-config.yaml`, the runner version and the
+      OS, like the upstream pre-commit action.
+    required: false
+    default: "true"
   id:
     description: Fragment id. A later fragment with the same id replaces this section of the comment.
     required: false
@@ -18,7 +28,9 @@ inputs:
     required: false
     default: ""
   order:
-    description: Sort key of the section among the others (lower comes first, default 100).
+    description: >-
+      Position of the section in the comment. Sections with an order come first, lowest first; sections
+      without one follow, sorted by id.
     required: false
     default: ""
   fragment-dir:

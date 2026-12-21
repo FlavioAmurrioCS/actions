@@ -126,8 +126,10 @@ function wrapSection(section: Section, headSha: string | undefined): string {
   ].join("\n");
 }
 
+/** Sections with an `order` come first, lowest first; the rest follow by id. */
 function byOrder(a: Fragment, b: Fragment): number {
-  return (a.order ?? 100) - (b.order ?? 100) || a.id.localeCompare(b.id);
+  const rank = (f: Fragment) => f.order ?? Infinity;
+  return rank(a) - rank(b) || a.id.localeCompare(b.id);
 }
 
 /** All fragments as plain sections, for the job summary. */
@@ -150,7 +152,7 @@ export interface BuildCommentOptions {
 
 /**
  * Full comment body. Existing sections keep their place and are replaced by a
- * fragment with the same id; new sections are appended by `order`, then id.
+ * fragment with the same id; new sections are appended in `byOrder` order.
  */
 export function buildComment(options: BuildCommentOptions): string {
   const { key, fragments, existingBody, headSha, maxLength = MAX_COMMENT_LENGTH } = options;

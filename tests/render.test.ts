@@ -63,16 +63,17 @@ describe("buildComment", () => {
     ]);
   });
 
-  it("sorts new sections by order, then id", () => {
+  it("puts sections with an order first, then the rest by id", () => {
     const body = buildComment({
       key: "k",
       fragments: [
         fragment({ id: "b" }),
+        fragment({ id: "second", order: 2 }),
         fragment({ id: "a" }),
         fragment({ id: "first", order: 1 }),
       ],
     });
-    expect(parseSections(body).map((s) => s.id)).toEqual(["first", "a", "b"]);
+    expect(parseSections(body).map((s) => s.id)).toEqual(["first", "second", "a", "b"]);
   });
 
   it("replaces matching sections in place and keeps the others", () => {

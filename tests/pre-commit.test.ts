@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { buildPreCommitFragment, parsePreCommitOutput } from "../src/actions/pre-commit.ts";
 
-const failure = readFileSync(new URL("fixtures/pre-commit-failure.txt", import.meta.url), "utf8");
+const fixture = (name: string) =>
+  readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8");
+const failure = fixture("pre-commit-failure.txt");
+const prekFailure = fixture("prek-failure.txt");
 
 const options = {
   id: "pre-commit",
@@ -34,6 +37,21 @@ describe("parsePreCommitOutput", () => {
     expect(run.diff).toMatch(/^diff --git a\/\.pre-commit-config\.yaml/);
     expect(run.diff).toContain("+hello");
     expect(run.other).toBe("");
+  });
+
+  it("parses prek output the same way", () => {
+    const prek = parsePreCommitOutput(prekFailure);
+    expect(prek.hooks.map((h) => [h.id ?? h.name, h.status])).toEqual([
+      ["always-pass", "success"],
+      ["fail-loud", "failure"],
+      ["fix-eof", "failure"],
+      // prek prints no id for skipped hooks, so the display name stands in.
+      ["only python", "skipped"],
+    ]);
+    // prek indents hook output by two spaces.
+    expect(prek.hooks[1]!.output).toBe("boom - bad thing\nsecond line");
+    expect(prek.diff).toMatch(/^diff --git a\/a\.txt/);
+    expect(prek.other).toBe("");
   });
 
   it("keeps unparsed output such as config errors", () => {

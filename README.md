@@ -25,7 +25,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  # pre-commit and the hooks' tools must be on PATH, for example via mise.
+  # pre-commit or prek, and the hooks' tools, must be on PATH, for example via mise.
   - uses: jdx/mise-action@v5
   - uses: FlavioAmurrioCS/actions/pre-commit@v1
   - if: ${{ always() }}
@@ -34,19 +34,31 @@ steps:
 
 ### `pre-commit`
 
-Runs `pre-commit run <args> --verbose --color=never`. It writes the fragment,
-then fails the step if pre-commit failed. Run `sticky-comment` with
-`if: always()` so the report still gets posted.
+Runs `pre-commit run <args> --verbose --color=never`, or the same with
+[prek](https://github.com/j178/prek). It writes the fragment, then fails the
+step if the run failed. Run `sticky-comment` with `if: always()` so the report
+still gets posted.
 
-| Input          | Default                              | Description                      |
-| -------------- | ------------------------------------ | -------------------------------- |
-| `args`         | `--all-files --show-diff-on-failure` | Arguments for `pre-commit run`   |
-| `id`           | `pre-commit`                         | Fragment id, the section key     |
-| `title`        | the id                               | Section title                    |
-| `order`        | `100`                                | Section sort key, lower is first |
-| `fragment-dir` | `$RUNNER_TEMP/pr-report`             | Where to write the fragment      |
+| Input          | Default                              | Description                    |
+| -------------- | ------------------------------------ | ------------------------------ |
+| `runner`       | `auto`                               | `pre-commit`, `prek` or `auto` |
+| `args`         | `--all-files --show-diff-on-failure` | Arguments for `<runner> run`   |
+| `cache`        | `true`                               | Cache the hook environments    |
+| `id`           | `pre-commit`                         | Fragment id, the section key   |
+| `title`        | the id                               | Section title                  |
+| `order`        | none                                 | Section position, see below    |
+| `fragment-dir` | `$RUNNER_TEMP/pr-report`             | Where to write the fragment    |
 
 Outputs: `result` (`success` or `failure`) and `fragment` (its path).
+
+- **Runner:** `auto` uses pre-commit when it's on PATH, otherwise prek.
+- **Cache:** saves the runner's cache folder. For pre-commit that's
+  `PRE_COMMIT_HOME` or `~/.cache/pre-commit`. For prek it's
+  `prek cache dir`. The key covers the root `.pre-commit-config.yaml`, the
+  runner version and the OS, as in the upstream `pre-commit/action`. Cache
+  errors only log a warning.
+- **Order:** sections that set `order` come first, lowest first. Sections
+  without one follow, sorted by id.
 
 ### `sticky-comment`
 
@@ -105,7 +117,7 @@ job's fragments as an artifact. Then download them all in the job that runs
   "items": [{ "name": "vale", "status": "failure", "note": "exit code 1" }],
   "details": "markdown, shown collapsed",
   "runUrl": "https://github.com/…/actions/runs/…",
-  "order": 100
+  "order": 1
 }
 ```
 

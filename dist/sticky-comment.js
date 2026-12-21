@@ -1,4 +1,4 @@
-import { a as setOutput, c as require_undici, f as __toESM, l as require_tunnel, n as info, r as notice, s as summary, t as getInput, u as __commonJSMin } from "./core.js";
+import { C as require_tunnel, D as __toESM, S as require_undici, _ as summary, a as info, i as getInput, l as setOutput, s as notice, w as __commonJSMin } from "./core.js";
 import { existsSync, readFileSync } from "fs";
 import { EOL } from "os";
 import { n as readFragments, t as fragmentDir } from "./fragment.js";
@@ -3669,8 +3669,10 @@ function wrapSection(section, headSha) {
 		SECTION_END
 	].join("\n");
 }
+/** Sections with an `order` come first, lowest first; the rest follow by id. */
 function byOrder(a, b) {
-	return (a.order ?? 100) - (b.order ?? 100) || a.id.localeCompare(b.id);
+	const rank = (f) => f.order ?? 1e400;
+	return rank(a) - rank(b) || a.id.localeCompare(b.id);
 }
 /** All fragments as plain sections, for the job summary. */
 function renderSummary(fragments) {
@@ -3678,7 +3680,7 @@ function renderSummary(fragments) {
 }
 /**
 * Full comment body. Existing sections keep their place and are replaced by a
-* fragment with the same id; new sections are appended by `order`, then id.
+* fragment with the same id; new sections are appended in `byOrder` order.
 */
 function buildComment(options) {
 	const { key, fragments, existingBody, headSha, maxLength = MAX_COMMENT_LENGTH } = options;

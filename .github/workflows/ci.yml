@@ -22,10 +22,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+      # Only the build tools; versions come from .config/mise/config.toml.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          node-version: "24"
-          cache: true
+          install_args: node pnpm viteplus
+      - run: vp install --frozen-lockfile
       - run: vp check
       - run: vp test
       - run: vp pack
@@ -49,19 +50,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Installs the tools pinned in .config/mise/config.toml (pre-commit, vale, vp, ...).
+      # The hooks need nearly every tool in .config/mise/config.toml, so install them all.
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - name: Install dependencies
         run: vp install --frozen-lockfile
-      # Vale styles are gitignored. GitHub release downloads fail now and then, so retry.
-      - name: Sync Vale styles
-        run: |
-          for attempt in 1 2 3; do
-            vale sync && exit 0
-            echo "::warning::vale sync failed (attempt ${attempt}/3), retrying"
-            sleep 2
-          done
-          exit 1
+      # Vale styles are gitignored, so a fresh checkout needs them.
+      - run: vale sync
       - uses: ./pre-commit # zizmor: ignore[self-repository]
       - if: ${{ always() }}
         uses: ./sticky-comment # zizmor: ignore[self-repository]
