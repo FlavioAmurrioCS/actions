@@ -131,10 +131,11 @@ Outputs: `changed`, `pr-number` and `pr-url`.
 - **Combines changes:** steps before it each change files and write a change
   fragment. The PR description gets a section per fragment.
 - **Token:** the token is passed as a header, never written to `.git/config`.
-  PRs opened with `github.token` don't trigger workflows, so CI doesn't run on
-  them. Pass a GitHub App token or PAT if it should. With `github.token`, turn
-  on "Allow GitHub Actions to create and approve pull requests" in Settings,
-  Actions, General.
+  With `github.token`, turn on "Allow GitHub Actions to create and approve
+  pull requests" in Settings, Actions, General. CI on a PR from
+  `github.token` doesn't always start on its own: GitHub may hold the run
+  until someone approves it on the run page. Pass a GitHub App token or PAT
+  to have CI run as on any other PR.
 
 ### `release`
 
@@ -248,9 +249,11 @@ it by hand. All actions share one version.
 - **The first release is v1.0.0.** `prepare-release.yaml` passes
   `initial-version: v1.0.0`, since changie's `auto` would start at v0.1.0.
 
-- **The release PR doesn't run CI.** GitHub Actions opens it, and PRs opened
-  with the workflow token don't trigger workflows. It only changes
-  `CHANGELOG.md` and `.changes/`.
+- **CI on the release PR may wait for approval.** GitHub Actions opens and
+  updates it with the workflow token. In this repo, opening it ran CI, but an
+  update created a run that waited for approval. Approve it on the run page,
+  or merge without it: the release PR only changes `CHANGELOG.md` and
+  `.changes/`.
 
 - **Locally,** `mise run release [version]` does the same roll-up, with
   `auto` (the default), `major`, `minor`, `patch` or `vX.Y.Z`. It refuses a
