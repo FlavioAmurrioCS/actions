@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="1" failures="1" skipped="1" tests="5" time="0.012" timestamp="2026-12-22T01:19:21.790583" hostname="runner"><testcase classname="tests.test_api" name="test_login" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_api" name="test_logout" time="0.000"><failure message="AssertionError: logout should succeed&#10;assert {'ok': False} == {'ok': True}&#10;  &#10;  Differing items:&#10;  {'ok': False} != {'ok': True}&#10;  Use -v to get more diff">def test_logout():
+        print("session closed")
+&gt;       assert {"ok": False} == {"ok": True}, "logout should succeed"
+E       AssertionError: logout should succeed
+E       assert {'ok': False} == {'ok': True}
+E         
+E         Differing items:
+E         {'ok': False} != {'ok': True}
+E         Use -v to get more diff
+
+tests/test_api.py:8: AssertionError</failure><system-out>--------------------------------- Captured Out ---------------------------------
+session closed
+
+</system-out></testcase><testcase classname="tests.test_api" name="test_query" time="0.000"><error message="failed on setup with &quot;RuntimeError: database unavailable&quot;">@pytest.fixture
+    def db():
+&gt;       raise RuntimeError("database unavailable")
+E       RuntimeError: database unavailable
+
+tests/test_api.py:12: RuntimeError</error><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_api" name="test_fetch" time="0.000"><skipped type="pytest.skip" message="needs network">tests/test_api.py:17: needs network</skipped><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_api.TestUser" name="test_name" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase></testsuite></testsuites>

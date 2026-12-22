@@ -10,6 +10,7 @@ export type ActionModule = Partial<Record<Phase, () => Promise<void> | void>>;
  */
 const registry: Record<string, () => Promise<ActionModule>> = {
   changie: () => import("./actions/changie.ts"),
+  "junit-report": () => import("./actions/junit-report.ts"),
   "pre-commit": () => import("./actions/pre-commit.ts"),
   release: () => import("./actions/release.ts"),
   "sticky-comment": () => import("./actions/sticky-comment.ts"),

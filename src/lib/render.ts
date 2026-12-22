@@ -39,6 +39,10 @@ export function truncateMarkdown(text: string, max: number): string {
   return `${cut}\n\n… truncated ${text.length - max} characters. See the run log for the rest.`;
 }
 
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
 /** Markdown for one fragment, without the hidden section markers. */
 export function renderSection(fragment: Fragment, maxDetails = Infinity): string {
   const lines = [`### ${EMOJI[fragment.status]} ${fragment.title}`];
@@ -56,7 +60,7 @@ export function renderSection(fragment: Fragment, maxDetails = Infinity): string
     lines.push(
       "",
       `<details${open}>`,
-      `<summary>${fragment.items.length} checks</summary>`,
+      `<summary>${fragment.itemsSummary ?? plural(fragment.items.length, "check")}</summary>`,
       "",
       ...list,
       "",

@@ -206,9 +206,15 @@ importers:
       '@actions/github':
         specifier: ^9.1.1
         version: 9.1.1
+      '@actions/glob':
+        specifier: ^0.7.0
+        version: 0.7.0
       '@actions/io':
         specifier: ^3.0.2
         version: 3.0.2
+      fast-xml-parser:
+        specifier: ^5.12.1
+        version: 5.12.1
     devDependencies:
       '@types/node':
         specifier: ^24.19.5

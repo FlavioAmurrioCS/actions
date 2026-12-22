@@ -160,3 +160,4 @@ vite.config.ts.timestamp-*
 .handoff/
 
 styles/*
+junit.xml
