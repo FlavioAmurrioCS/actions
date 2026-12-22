@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="3" failures="1" errors="0" time="0.012">
+	<testsuite tests="3" failures="1" time="0.010" name="example.com/app/math" timestamp="2026-12-22T06:00:00Z">
+		<properties>
+			<property name="go.version" value="go1.25.5 linux/amd64"></property>
+		</properties>
+		<testcase classname="example.com/app/math" name="TestAdd" time="0.000"></testcase>
+		<testcase classname="example.com/app/math" name="TestDivide" time="0.000">
+			<failure message="Failed" type="">=== RUN   TestDivide&#xA;    math_test.go:12: Divide(10, 4) = 2, want 2.5&#xA;--- FAIL: TestDivide (0.00s)&#xA;</failure>
+		</testcase>
+		<testcase classname="example.com/app/math" name="TestFetch" time="0.000">
+			<skipped message="=== RUN   TestFetch&#xA;    math_test.go:20: needs network&#xA;--- SKIP: TestFetch (0.00s)&#xA;"></skipped>
+		</testcase>
+	</testsuite>
+</testsuites>

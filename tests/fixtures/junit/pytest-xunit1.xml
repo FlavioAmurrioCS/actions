@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="1" failures="1" skipped="1" tests="5" time="0.012" timestamp="2026-12-22T01:18:39.815881" hostname="runner"><testcase classname="tests.test_api" name="test_login" file="tests/test_api.py" line="2" time="0.000" /><testcase classname="tests.test_api" name="test_logout" file="tests/test_api.py" line="5" time="0.000"><failure message="AssertionError: logout should succeed&#10;assert {'ok': False} == {'ok': True}&#10;  &#10;  Differing items:&#10;  {'ok': False} != {'ok': True}&#10;  Use -v to get more diff">def test_logout():
+        print("session closed")
+&gt;       assert {"ok": False} == {"ok": True}, "logout should succeed"
+E       AssertionError: logout should succeed
+E       assert {'ok': False} == {'ok': True}
+E         
+E         Differing items:
+E         {'ok': False} != {'ok': True}
+E         Use -v to get more diff
+
+tests/test_api.py:8: AssertionError</failure></testcase><testcase classname="tests.test_api" name="test_query" file="tests/test_api.py" line="13" time="0.000"><error message="failed on setup with &quot;RuntimeError: database unavailable&quot;">@pytest.fixture
+    def db():
+&gt;       raise RuntimeError("database unavailable")
+E       RuntimeError: database unavailable
+
+tests/test_api.py:12: RuntimeError</error></testcase><testcase classname="tests.test_api" name="test_fetch" file="tests/test_api.py" line="16" time="0.000"><skipped type="pytest.skip" message="needs network">tests/test_api.py:17: needs network</skipped></testcase><testcase classname="tests.test_api.TestUser" name="test_name" file="tests/test_api.py" line="21" time="0.000" /></testsuite></testsuites>

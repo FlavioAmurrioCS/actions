@@ -31,6 +31,9 @@ function truncateMarkdown(text, max) {
 	if (open) cut += `\n${open}`;
 	return `${cut}\n\n… truncated ${text.length - max} characters. See the run log for the rest.`;
 }
+function plural(count, word) {
+	return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
 /** Markdown for one fragment, without the hidden section markers. */
 function renderSection(fragment, maxDetails = 1e400) {
 	const lines = [`### ${EMOJI[fragment.status]} ${fragment.title}`];
@@ -41,7 +44,7 @@ function renderSection(fragment, maxDetails = 1e400) {
 	if (fragment.items?.length) {
 		const open = fragment.status === "failure" ? " open" : "";
 		const list = fragment.items.map((item) => `- ${EMOJI[item.status]} \`${item.name}\`${item.note ? ` — ${item.note}` : ""}`);
-		lines.push("", `<details${open}>`, `<summary>${fragment.items.length} checks</summary>`, "", ...list, "", "</details>");
+		lines.push("", `<details${open}>`, `<summary>${fragment.itemsSummary ?? plural(fragment.items.length, "check")}</summary>`, "", ...list, "", "</details>");
 	}
 	if (fragment.details && maxDetails > 0) lines.push("", fragment.detailsOpen ? "<details open>" : "<details>", "<summary>Details</summary>", "", truncateMarkdown(fragment.details, maxDetails), "", "</details>");
 	return lines.join("\n");
@@ -122,4 +125,4 @@ function buildComment(options) {
 	}
 	return body.length > maxLength ? truncateMarkdown(body, maxLength - 200) : body;
 }
-export { commentMarker as n, renderSummary as r, buildComment as t };
+export { renderSummary as i, commentMarker as n, plural as r, buildComment as t };

@@ -26,6 +26,8 @@ export interface Fragment {
   /** One line under the title, such as counts. */
   summary?: string;
   items?: FragmentItem[];
+  /** Label over the items, such as "2 failed tests". Defaults to "N checks". */
+  itemsSummary?: string;
   /** Free-form markdown, shown collapsed. Truncated first when the comment is too long. */
   details?: string;
   /** Show `details` expanded, for content that is the point of the section, such as release notes. */

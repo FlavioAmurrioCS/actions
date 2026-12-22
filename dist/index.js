@@ -6,6 +6,7 @@ import { c as setFailed } from "./core.js";
 */
 const registry = {
 	changie: () => import("./changie.js"),
+	"junit-report": () => import("./junit-report.js"),
 	"pre-commit": () => import("./pre-commit.js"),
 	release: () => import("./release.js"),
 	"sticky-comment": () => import("./sticky-comment.js"),

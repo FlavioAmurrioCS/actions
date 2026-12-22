@@ -41,9 +41,16 @@ describe("renderSection", () => {
     expect(md).toContain("<details open>\n<summary>Details</summary>\n\nnotes");
   });
 
+  it("uses the fragment's own label over the items", () => {
+    const md = renderSection(
+      fragment({ itemsSummary: "2 failed tests", items: [{ name: "a", status: "failure" }] }),
+    );
+    expect(md).toContain("<summary>2 failed tests</summary>");
+  });
+
   it("collapses items when nothing failed", () => {
     const md = renderSection(fragment({ items: [{ name: "a", status: "success" }] }));
-    expect(md).toContain("<details>\n<summary>1 checks</summary>");
+    expect(md).toContain("<details>\n<summary>1 check</summary>");
   });
 });
 

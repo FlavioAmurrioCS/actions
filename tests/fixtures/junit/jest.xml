@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="3" failures="1" errors="0" time="1.204">
+  <testsuite name="math" errors="0" failures="1" skipped="1" timestamp="2026-12-22T06:00:00" time="0.512" tests="3">
+    <testcase classname="math adds" name="math adds" time="0.002">
+    </testcase>
+    <testcase classname="math divides" name="math divides" time="0.004">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 2
+Received: 2.5
+    at Object.toBe (/home/runner/work/app/app/src/math.test.js:9:20)</failure>
+    </testcase>
+    <testcase classname="math rounds" name="math rounds" time="0">
+      <skipped/>
+    </testcase>
+  </testsuite>
+</testsuites>

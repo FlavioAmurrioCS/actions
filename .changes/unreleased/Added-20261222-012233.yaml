@@ -1,0 +1,3 @@
+kind: Added
+body: '`junit-report` action: turns JUnit XML test reports, such as from pytest, Vitest, Jest, Go or Maven, into a report fragment with the counts, failed tests, their output and annotations. `annotate: false` turns the annotations off, such as in all but one matrix job.'
+time: 2026-12-22T01:22:33.191796-05:00

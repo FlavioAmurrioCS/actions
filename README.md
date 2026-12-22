@@ -11,6 +11,7 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 | Action                              | Description                                                |
 | ----------------------------------- | ---------------------------------------------------------- |
 | [`pre-commit`](pre-commit/)         | Run pre-commit or prek and write a report fragment.        |
+| [`junit-report`](junit-report/)     | Turn JUnit XML test reports into a report fragment.        |
 | [`sticky-comment`](sticky-comment/) | Collect report fragments into one PR comment.              |
 | [`changie`](changie/)               | Roll changie fragments into a release, or read the latest. |
 | [`sticky-pr`](sticky-pr/)           | Commit changes to one branch and open or update its PR.    |
@@ -84,6 +85,85 @@ Outputs: `result` (`success` or `failure`) and `fragment` (its path).
 
 - **Order:** sections that set `order` come first, lowest first. Sections
   without one follow, sorted by id.
+
+### `junit-report`
+
+Reads JUnit XML test reports and writes a fragment with the counts, the
+failed tests and their output. It only reads reports: run the tests first,
+then this action with `if: ${{ !cancelled() }}` so failures get reported too.
+
+| Input             | Default                  | Description                       |
+| ----------------- | ------------------------ | --------------------------------- |
+| `files`           | required                 | Report globs, one per line        |
+| `if-no-files`     | `warn`                   | `warn`, `error` or `ignore`       |
+| `max-failures`    | `20`                     | Failed tests listed, with details |
+| `annotate`        | `true`                   | Annotate failed tests             |
+| `fail-on-failure` | `false`                  | Fail this step when a test failed |
+| `id`              | `tests`                  | Fragment id, the section key      |
+| `title`           | the id                   | Section title                     |
+| `order`           | none                     | Section position                  |
+| `fragment-dir`    | `$RUNNER_TEMP/pr-report` | Where to write the fragment       |
+
+Outputs: `result`, `failed` (the number of failed tests) and `fragment`.
+
+Most test runners can write JUnit XML:
+
+| Runner | Report                                                            |
+| ------ | ----------------------------------------------------------------- |
+| pytest | `pytest --junitxml=junit.xml`                                     |
+| Vitest | `vitest --reporter=default --reporter=junit --outputFile.junit=…` |
+| Jest   | the `jest-junit` reporter                                         |
+| Go     | `gotestsum --junitfile junit.xml`                                 |
+| Maven  | Surefire's `target/surefire-reports/*.xml`                        |
+
+```yaml
+- run: pytest --junitxml=junit.xml
+- if: ${{ !cancelled() }}
+  uses: FlavioAmurrioCS/actions/junit-report@v1
+  with:
+    files: junit.xml
+    title: Tests
+- if: ${{ !cancelled() }}
+  uses: FlavioAmurrioCS/actions/sticky-comment@v1
+```
+
+- **Names:** when the report or the failure gives a pytest test's file, the
+  test shows as its node id, such as
+  `tests/test_api.py::TestUser::test_name`. Paste one into `pytest` to rerun
+  the test. Other runners show the class name and the test name.
+
+- **Counts** come from the test cases, not the suites' totals. `<error>`
+  counts as a failure. A test that passed on a rerun (Surefire's
+  `flakyFailure`) passes, and the summary counts it as flaky.
+
+- **Annotations:** a failed test gets an error annotation when the report
+  says where it failed. The location comes from the failure text, such as
+  pytest's `tests/test_api.py:8:` or Vitest's `❯ tests/math.test.ts:9:20`,
+  then from the `file` and `line` attributes. Set `annotate: false` when the
+  test runner already annotates failures. Vitest does in GitHub Actions
+  unless the run picks its reporters, and pytest does with a plugin such as
+  `pytest-github-actions-annotate-failures`.
+
+- **Missing reports:** with `warn`, the section says no report was found. A
+  test step that crashed before writing one still shows up that way. A report
+  that isn't valid JUnit XML fails the step.
+
+- **Matrix jobs:** each job's fragment needs its own `id`, such as
+  `tests-${{ matrix.python }}`. Combine them as in
+  [Fragments from other jobs](#fragments-from-other-jobs). A test that fails
+  in every job gets an annotation from each of them. To annotate once, turn
+  `annotate` on in one job only. A test that fails only in another job then
+  doesn't get an annotation, and shows only in that job's section:
+
+  ```yaml
+  - if: ${{ !cancelled() }}
+    uses: FlavioAmurrioCS/actions/junit-report@v1
+    with:
+      files: junit.xml
+      id: tests-${{ matrix.python }}
+      title: Tests (Python ${{ matrix.python }})
+      annotate: ${{ matrix.python == '3.13' }}
+  ```
 
 ### `sticky-comment`
 
@@ -210,6 +290,7 @@ job's fragments as an artifact. Then download them all in the job that runs
   "sha": "5b0f027…",
   "summary": "11 passed · 1 failed · 0 skipped",
   "items": [{ "name": "vale", "status": "failure", "note": "exit code 1" }],
+  "itemsSummary": "1 failed hook",
   "details": "markdown, shown collapsed",
   "detailsOpen": false,
   "runUrl": "https://github.com/…/actions/runs/…",
@@ -218,8 +299,9 @@ job's fragments as an artifact. Then download them all in the job that runs
 ```
 
 `status` is one of `success`, `failure`, `skipped` or `neutral`. Only
-`version`, `id`, `title` and `status` are required. `detailsOpen` shows the
-details expanded, which the `changie` action uses for release notes. See
+`version`, `id`, `title` and `status` are required. `itemsSummary` labels
+the items, "N checks" by default. `detailsOpen` shows the details expanded,
+which the `changie` action uses for release notes. See
 `src/lib/fragment.ts`.
 
 ## How it works

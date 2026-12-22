@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: junit-report
+description: >-
+  Read JUnit XML test reports, such as from pytest, Vitest, Jest, Go or Maven, and write a report fragment
+  for the sticky-comment action.
+inputs:
+  files:
+    description: Glob patterns for the reports, one per line, such as `**/junit*.xml`.
+    required: true
+  if-no-files:
+    description: "When no report matches: `warn`, `error` (fail the step) or `ignore` (write no fragment)."
+    required: false
+    default: warn
+  max-failures:
+    description: How many failed tests get an item, details and an annotation. The summary counts every failure.
+    required: false
+    default: "20"
+  annotate:
+    description: >-
+      Add an error annotation for each failed test with a known location. Turn it off in all but one job of
+      a matrix, or when the test runner annotates failures itself.
+    required: false
+    default: "true"
+  fail-on-failure:
+    description: Fail this step when a test failed. Usually the step that ran the tests fails already.
+    required: false
+    default: "false"
+  id:
+    description: Fragment id. A later fragment with the same id replaces this section of the comment.
+    required: false
+    default: tests
+  title:
+    description: Section title in the comment. Defaults to the id.
+    required: false
+    default: ""
+  order:
+    description: >-
+      Position of the section in the comment. Sections with an order come first, lowest first; sections
+      without one follow, sorted by id.
+    required: false
+    default: ""
+  fragment-dir:
+    description: Where to write the fragment. Defaults to `$RUNNER_TEMP/pr-report`.
+    required: false
+    default: ""
+outputs:
+  result:
+    description: "`success`, `failure`, `skipped` (every test skipped) or `neutral` (no tests or no reports)."
+  failed:
+    description: Number of failed tests.
+  fragment:
+    description: Path of the fragment file.
+runs:
+  using: node24
+  main: main.js

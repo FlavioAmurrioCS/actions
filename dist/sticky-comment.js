@@ -1,7 +1,7 @@
 import { _ as summary, a as info, i as getInput, l as setOutput, s as notice } from "./core.js";
 import { n as getOctokit, t as context } from "./github.js";
 import { n as fragmentDir, r as readFragments } from "./fragment.js";
-import { n as commentMarker, r as renderSummary, t as buildComment } from "./render.js";
+import { i as renderSummary, n as commentMarker, t as buildComment } from "./render.js";
 // src/actions/sticky-comment.ts
 async function main() {
 	const dir = fragmentDir(getInput("fragment-dir"));
