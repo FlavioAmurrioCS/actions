@@ -1,3 +1,0 @@
-kind: Added
-body: '`coverage-report` action: turns Cobertura XML or LCOV coverage reports into a report fragment with the total and the coverage of the lines the PR changes, with optional minimums and annotations.'
-time: 2026-12-22T02:41:12.240397-05:00

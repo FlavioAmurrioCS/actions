@@ -1,3 +1,0 @@
-kind: Fixed
-body: '`junit-report` and `coverage-report` annotate up to GitHub''s 10 per step. Past that, the tenth annotation also counts the ones left out, which GitHub used to drop without notice. `max-failures` no longer limits annotations.'
-time: 2026-12-22T04:04:10.085063-05:00

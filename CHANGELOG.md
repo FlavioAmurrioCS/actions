@@ -1,5 +1,15 @@
 # actions Change Log
 
+## v1.3.0 - 2026-12-22
+
+### Added
+
+- `coverage-report` action: turns Cobertura XML or LCOV coverage reports into a report fragment with the total and the coverage of the lines the PR changes, with optional minimums and annotations.
+
+### Fixed
+
+- `junit-report` and `coverage-report` annotate up to GitHub's 10 per step. Past that, the tenth annotation also counts the ones left out, which GitHub used to drop without notice. `max-failures` no longer limits annotations.
+
 ## v1.2.0 - 2026-12-22
 
 ### Added
