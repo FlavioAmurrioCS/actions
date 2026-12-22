@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -20,8 +20,16 @@ vi.mock("@actions/core", () => ({
 }));
 
 const core = await import("@actions/core");
-const { buildJUnitFragment, formatDuration, main, parseJUnit } =
-  await import("../src/actions/junit-report.ts");
+const {
+  buildJUnitFragment,
+  formatDuration,
+  annotationMessage,
+  groupFailures,
+  main,
+  parseJUnit,
+  reportLabel,
+  trimSharedPrefix,
+} = await import("../src/actions/junit-report.ts");
 
 const fixture = (name: string) =>
   readFileSync(new URL(`fixtures/junit/${name}`, import.meta.url), "utf8");
@@ -177,6 +185,75 @@ describe("buildJUnitFragment", () => {
   });
 });
 
+describe("matrix labels", () => {
+  it("fills {dir} and {file} from the report's path", () => {
+    expect(reportLabel("{dir}", "junit/junit-3.12/junit.xml")).toBe("junit-3.12");
+    expect(reportLabel("py{file}", "reports/3.13.xml")).toBe("py3.13");
+    expect(() => reportLabel("{job}", "junit.xml")).toThrow(/Unknown placeholder \{job\}/);
+  });
+
+  it("drops the start every label shares, up to a separator", () => {
+    expect(trimSharedPrefix(["junit-3.11", "junit-3.12"])).toEqual(["3.11", "3.12"]);
+    expect(trimSharedPrefix(["tests_ubuntu_py3.12", "tests_macos_py3.12"])).toEqual([
+      "ubuntu_py3.12",
+      "macos_py3.12",
+    ]);
+    // Without a separator, or when a label would be empty, the labels stay.
+    expect(trimSharedPrefix(["py3.11", "py3.12"])).toEqual(["py3.11", "py3.12"]);
+    expect(trimSharedPrefix(["junit-", "junit-3.12"])).toEqual(["junit-", "junit-3.12"]);
+    expect(trimSharedPrefix(["junit-3.12"])).toEqual(["junit-3.12"]);
+  });
+
+  const labeled = (label: string, xml = fixture("pytest.xml")) => ({ ...parseJUnit(xml), label });
+  // 3.13's logout fails with another message.
+  const other = fixture("pytest.xml").replace(
+    "AssertionError: logout should succeed",
+    "AssertionError: logout timed out",
+  );
+
+  it("merges a test's failures across jobs, with a variant per message", () => {
+    const groups = groupFailures([labeled("3.11"), labeled("3.12"), labeled("3.13", other)]);
+    expect(groups.map((g) => [g.test.name, g.labels])).toEqual([
+      ["tests/test_api.py::test_logout", ["3.11", "3.12", "3.13"]],
+      ["tests/test_api.py::test_query", ["3.11", "3.12", "3.13"]],
+    ]);
+    expect(groups[0]!.variants.map((v) => [v.test.message?.split("\n")[0], v.labels])).toEqual([
+      ["AssertionError: logout should succeed", ["3.11", "3.12"]],
+      ["AssertionError: logout timed out", ["3.13"]],
+    ]);
+    expect(annotationMessage(groups[0]!)).toBe(
+      "[3.11, 3.12] AssertionError: logout should succeed\n[3.13] AssertionError: logout timed out",
+    );
+    expect(annotationMessage(groups[1]!)).toMatch(/^\[3\.11, 3\.12, 3\.13\] failed on setup/);
+    // Without labels, every failure stays its own.
+    expect(
+      groupFailures([parseJUnit(fixture("pytest.xml")), parseJUnit(fixture("pytest.xml"))]),
+    ).toHaveLength(4);
+  });
+
+  it("gives each failed test one item, and each message its jobs in the details", () => {
+    const fragment = buildJUnitFragment(
+      [labeled("3.11"), labeled("3.12"), labeled("3.13", other)],
+      { id: "tests", title: "Tests", maxFailures: 20 },
+    );
+    expect(fragment.summary).toMatch(/^6 passed · 6 failed · 3 skipped/);
+    expect(fragment.itemsSummary).toBe("2 failed tests");
+    expect(fragment.items).toEqual([
+      {
+        name: "tests/test_api.py::test_logout [3.11, 3.12, 3.13]",
+        status: "failure",
+        note: "2 different messages, such as: AssertionError: logout should succeed",
+      },
+      expect.objectContaining({ name: "tests/test_api.py::test_query [3.11, 3.12, 3.13]" }),
+    ]);
+    expect(fragment.details).toContain("| 3.13 | 2 | 2 | 1 |");
+    expect(fragment.details).toContain(
+      "#### `tests/test_api.py::test_logout` (`tests/test_api.py:8`) [3.11, 3.12, 3.13]\n\n3.11, 3.12:\n",
+    );
+    expect(fragment.details).toContain("\n3.13:\n");
+  });
+});
+
 describe("main", () => {
   let dir: string;
   let fragments: string;
@@ -260,6 +337,24 @@ describe("main", () => {
     await main();
     expect(core.error).toHaveBeenCalledTimes(10);
     expect(core.error).toHaveBeenLastCalledWith("boom 10", expect.anything());
+  });
+
+  it("combines a matrix's reports by folder, with an annotation per merged failure", async () => {
+    for (const version of ["3.11", "3.12"]) {
+      await mkdir(join(dir, "junit", `junit-${version}`), { recursive: true });
+      await writeFile(join(dir, "junit", `junit-${version}`, "junit.xml"), fixture("pytest.xml"));
+    }
+    inputs.set("files", `${dir}/junit/*/junit.xml`);
+    inputs.set("label", "{dir}");
+    await main();
+    expect(writtenFragment().summary).toMatch(/^4 passed · 4 failed · 2 skipped/);
+    // Two failed tests, each failing in both jobs: an annotation each, not four.
+    expect(core.error).toHaveBeenCalledTimes(2);
+    expect(core.error).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[3\.11, 3\.12\] AssertionError: logout should succeed/),
+      { title: "tests/test_api.py::test_logout", file: "tests/test_api.py", startLine: 8 },
+    );
+    expect(core.setOutput).toHaveBeenCalledWith("failed", "4");
   });
 
   it("fails on failed tests when asked", async () => {
