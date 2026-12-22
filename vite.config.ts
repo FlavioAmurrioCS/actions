@@ -18,6 +18,16 @@ export default defineConfig({
       onlyBundle: false,
     },
   },
+  test: {
+    coverage: {
+      provider: "v8",
+      include: ["src/**"],
+      // text-summary for the log, LCOV for the coverage-report action. Vitest's Cobertura
+      // leaves out branches on lines without a statement, so LCOV matches its own totals.
+      reporter: ["text-summary", "lcovonly"],
+      reportsDirectory: "coverage",
+    },
+  },
   lint: {
     ignorePatterns: ["dist/**"],
     options: {

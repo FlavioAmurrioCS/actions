@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: coverage-report
+description: >-
+  Read Cobertura XML or LCOV coverage reports and write a report fragment for the sticky-comment action, with
+  the total and the coverage of the lines the PR changes.
+inputs:
+  files:
+    description: Glob patterns for the reports, one per line. Several reports merge into one.
+    required: true
+  min-coverage:
+    description: Minimum line coverage of the whole report, as a percentage. Unset means no minimum.
+    required: false
+    default: ""
+  min-diff-coverage:
+    description: Minimum line coverage of the changed lines, as a percentage. Unset means no minimum.
+    required: false
+    default: ""
+  fail-on-threshold:
+    description: Fail this step when coverage is below a minimum. Otherwise only the section fails.
+    required: false
+    default: "false"
+  annotate:
+    description: Add a warning on each run of uncovered changed lines.
+    required: false
+    default: "false"
+  base:
+    description: >-
+      Ref to compare with for the changed lines. Defaults to the PR's base branch, then origin/HEAD. Needs
+      the history, such as `actions/checkout` with `fetch-depth: 0`.
+    required: false
+    default: ""
+  if-no-files:
+    description: "When no report matches: `warn`, `error` (fail the step) or `ignore` (write no fragment)."
+    required: false
+    default: warn
+  id:
+    description: Fragment id. A later fragment with the same id replaces this section of the comment.
+    required: false
+    default: coverage
+  title:
+    description: Section title in the comment. Defaults to the id.
+    required: false
+    default: ""
+  order:
+    description: >-
+      Position of the section in the comment. Sections with an order come first, lowest first; sections
+      without one follow, sorted by id.
+    required: false
+    default: ""
+  fragment-dir:
+    description: Where to write the fragment. Defaults to `$RUNNER_TEMP/pr-report`.
+    required: false
+    default: ""
+outputs:
+  result:
+    description: "`success`, `failure` (below a minimum) or `neutral` (no data, or no changed lines to cover)."
+  coverage:
+    description: Line coverage of the whole report, as a percentage.
+  diff-coverage:
+    description: Line coverage of the changed lines, as a percentage. Empty without changed lines.
+  fragment:
+    description: Path of the fragment file.
+runs:
+  using: node24
+  main: main.js

@@ -1,6 +1,6 @@
 import * as crypto from "crypto";
 import { D as __toESM, T as __exportAll, a as info, b as HttpClientError, c as setFailed, d as warning, f as exec, g as which, h as rmRF, i as getInput, l as setOutput, m as mkdirP, n as error, o as isDebug, p as getExecOutput, r as getBooleanInput, t as debug, u as setSecret, v as BearerCredentialHandler, w as __commonJSMin, x as HttpCodes, y as HttpClient } from "./core.js";
-import { a as validate, i as createValidator, n as Matcher, o as create, r as Expression, t as XMLParser } from "./XMLParser.js";
+import { a as createValidator, i as Expression, n as XMLParser, o as validate, r as Matcher, t as create } from "./glob.js";
 import { URL as URL$1 } from "url";
 import * as path from "path";
 import os, { EOL as EOL$1, homedir } from "node:os";

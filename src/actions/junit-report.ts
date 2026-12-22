@@ -1,11 +1,11 @@
 import * as core from "@actions/core";
-import * as glob from "@actions/glob";
 import { XMLParser } from "fast-xml-parser";
 import { readFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { fragmentDir, writeFragment, type Fragment, type Status } from "../lib/fragment.ts";
 import { codeBlock, headSha, runUrl } from "../lib/github-env.ts";
 import { plural } from "../lib/render.ts";
+import { findFiles, parseIfNoFiles } from "../lib/reports.ts";
 
 export interface TestCase {
   /** `classname::name`, or the name alone when there's no class name. */
@@ -281,24 +281,17 @@ export function buildJUnitFragment(reports: TestReport[], options: ReportOptions
   };
 }
 
-const NO_FILES = ["warn", "error", "ignore"] as const;
-
 export async function main(): Promise<void> {
   const id = core.getInput("id") || "tests";
   const order = core.getInput("order");
-  const ifNoFiles = core.getInput("if-no-files") || "warn";
-  if (!NO_FILES.includes(ifNoFiles as (typeof NO_FILES)[number])) {
-    throw new Error(`Unknown if-no-files "${ifNoFiles}". Use warn, error or ignore.`);
-  }
+  const ifNoFiles = parseIfNoFiles(core.getInput("if-no-files"));
   const maxFailures = Number(core.getInput("max-failures") || "20");
   if (!Number.isInteger(maxFailures) || maxFailures < 0) {
     throw new Error(`max-failures must be a whole number, got "${core.getInput("max-failures")}"`);
   }
 
   const patterns = core.getInput("files");
-  if (!patterns.trim()) throw new Error("files is required: the JUnit XML reports to read.");
-  const globber = await glob.create(patterns, { matchDirectories: false });
-  const files = (await globber.glob()).sort();
+  const files = await findFiles(patterns);
 
   const base = { id, title: core.getInput("title") || id, maxFailures };
   const meta = { sha: headSha(), runUrl: runUrl(), order: order ? Number(order) : undefined };

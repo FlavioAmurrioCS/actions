@@ -1,10 +1,11 @@
 import { a as info, c as setFailed, d as warning, i as getInput, l as setOutput, n as error, r as getBooleanInput } from "./core.js";
-import { o as create, t as XMLParser } from "./XMLParser.js";
+import { n as XMLParser } from "./glob.js";
 import { readFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { i as writeFragment, n as fragmentDir } from "./fragment.js";
 import { n as headSha, r as runUrl, t as codeBlock } from "./github-env.js";
 import { r as plural } from "./render.js";
+import { n as parseIfNoFiles, t as findFiles } from "./reports.js";
 // src/actions/junit-report.ts
 const parser = new XMLParser({
 	ignoreAttributes: false,
@@ -209,21 +210,14 @@ function buildJUnitFragment(reports, options) {
 		order: options.order
 	};
 }
-const NO_FILES = [
-	"warn",
-	"error",
-	"ignore"
-];
 async function main() {
 	const id = getInput("id") || "tests";
 	const order = getInput("order");
-	const ifNoFiles = getInput("if-no-files") || "warn";
-	if (!NO_FILES.includes(ifNoFiles)) throw new Error(`Unknown if-no-files "${ifNoFiles}". Use warn, error or ignore.`);
+	const ifNoFiles = parseIfNoFiles(getInput("if-no-files"));
 	const maxFailures = Number(getInput("max-failures") || "20");
 	if (!Number.isInteger(maxFailures) || maxFailures < 0) throw new Error(`max-failures must be a whole number, got "${getInput("max-failures")}"`);
 	const patterns = getInput("files");
-	if (!patterns.trim()) throw new Error("files is required: the JUnit XML reports to read.");
-	const files = (await (await create(patterns, { matchDirectories: false })).glob()).sort();
+	const files = await findFiles(patterns);
 	const base = {
 		id,
 		title: getInput("title") || id,
