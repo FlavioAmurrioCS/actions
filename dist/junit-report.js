@@ -1,11 +1,11 @@
-import { a as info, c as setFailed, d as warning, i as getInput, l as setOutput, n as error, r as getBooleanInput } from "./core.js";
+import { a as info, c as setFailed, d as warning, i as getInput, l as setOutput, r as getBooleanInput } from "./core.js";
 import { n as XMLParser } from "./glob.js";
 import { readFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { i as writeFragment, n as fragmentDir } from "./fragment.js";
 import { n as headSha, r as runUrl, t as codeBlock } from "./github-env.js";
+import { n as parseIfNoFiles, r as addAnnotations, t as findFiles } from "./reports.js";
 import { r as plural } from "./render.js";
-import { n as parseIfNoFiles, t as findFiles } from "./reports.js";
 // src/actions/junit-report.ts
 const parser = new XMLParser({
 	ignoreAttributes: false,
@@ -265,14 +265,16 @@ async function main() {
 		errors
 	});
 	const failed = reports.flatMap((r) => r.cases).filter((c) => c.status === "failure");
-	const annotate = getBooleanInput("annotate");
-	for (const test of annotate ? failed.slice(0, maxFailures) : []) {
-		if (!test.file) continue;
-		error(test.message?.split("\n")[0] || "Test failed", {
-			title: test.name,
-			file: test.file,
-			startLine: test.line
-		});
+	if (getBooleanInput("annotate")) {
+		const annotations = failed.flatMap((test) => test.file ? [{
+			message: test.message?.split("\n")[0] || "Test failed",
+			properties: {
+				title: test.name,
+				file: test.file,
+				startLine: test.line
+			}
+		}] : []);
+		addAnnotations("error", annotations, (left) => `${plural(left, "more failed test")} without annotations. The ${fragment.title} section has the details.`, failed.length);
 	}
 	const file = await writeFragment(fragmentDir(getInput("fragment-dir")), fragment);
 	info(`${fragment.title}: ${fragment.summary}`);

@@ -221,6 +221,47 @@ describe("main", () => {
     expect(core.setOutput).toHaveBeenCalledWith("failed", "2");
   });
 
+  // Failed tests in t.py, the first `withoutFile` of them without a location.
+  const failures = (count: number, withoutFile = 0) =>
+    `<testsuite name="t" tests="${count}" failures="${count}">${Array.from(
+      { length: count },
+      (_, i) =>
+        `<testcase classname="t" name="test_${i + 1}"${
+          i < withoutFile ? "" : ` file="t.py" line="${i + 1}"`
+        }><failure message="boom ${i + 1}"/></testcase>`,
+    ).join("")}</testsuite>`;
+
+  it("stays within GitHub's 10 errors per step, and the last counts the failures left out", async () => {
+    await writeFile(join(dir, "junit.xml"), failures(15, 2));
+    inputs.set("files", `${dir}/junit.xml`);
+    inputs.set("max-failures", "5");
+    await main();
+    expect(core.error).toHaveBeenCalledTimes(10);
+    expect(core.error).toHaveBeenNthCalledWith(9, "boom 11", {
+      title: "t.py::test_11",
+      file: "t.py",
+      startLine: 11,
+    });
+    // 15 failures: 10 annotated, 2 without a file and 3 past the limit.
+    expect(core.error).toHaveBeenLastCalledWith(
+      "boom 12. 5 more failed tests without annotations. The tests section has the details.",
+      { title: "t.py::test_12", file: "t.py", startLine: 12 },
+    );
+    // max-failures limits the section's items, not the annotations.
+    expect(
+      (JSON.parse(readFileSync(join(fragments, "tests.json"), "utf8")) as { items: unknown[] })
+        .items,
+    ).toHaveLength(5);
+  });
+
+  it("annotates up to 10 failures without a count", async () => {
+    await writeFile(join(dir, "junit.xml"), failures(10));
+    inputs.set("files", `${dir}/junit.xml`);
+    await main();
+    expect(core.error).toHaveBeenCalledTimes(10);
+    expect(core.error).toHaveBeenLastCalledWith("boom 10", expect.anything());
+  });
+
   it("fails on failed tests when asked", async () => {
     await writeFile(join(dir, "junit.xml"), fixture("go.xml"));
     inputs.set("files", `${dir}/junit.xml`);

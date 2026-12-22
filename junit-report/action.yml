@@ -13,13 +13,14 @@ inputs:
     required: false
     default: warn
   max-failures:
-    description: How many failed tests get an item, details and an annotation. The summary counts every failure.
+    description: How many failed tests get an item and details. The summary counts every failure.
     required: false
     default: "20"
   annotate:
     description: >-
-      Add an error annotation for each failed test with a known location. Turn it off in all but one job of
-      a matrix, or when the test runner annotates failures itself.
+      Add an error annotation for each failed test with a known location, up to GitHub's 10 per step. Past
+      that, the tenth also counts the failures left out. Turn it off in all but one job of a matrix, or when
+      the test runner annotates failures itself.
     required: false
     default: "true"
   fail-on-failure:

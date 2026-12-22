@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { fragmentDir, writeFragment, type Fragment, type Status } from "../lib/fragment.ts";
 import { codeBlock, headSha, runUrl } from "../lib/github-env.ts";
+import { addAnnotations } from "../lib/annotations.ts";
 import { plural } from "../lib/render.ts";
 import { findFiles, parseIfNoFiles } from "../lib/reports.ts";
 
@@ -336,13 +337,25 @@ export async function main(): Promise<void> {
   const failed = reports.flatMap((r) => r.cases).filter((c) => c.status === "failure");
   // Off in all but one matrix job, or when the test runner annotates failures itself.
   const annotate = core.getBooleanInput("annotate");
-  for (const test of annotate ? failed.slice(0, maxFailures) : []) {
-    if (!test.file) continue;
-    core.error(test.message?.split("\n")[0] || "Test failed", {
-      title: test.name,
-      file: test.file,
-      startLine: test.line,
-    });
+  if (annotate) {
+    // Failures without a file can't be annotated, but count among the ones left out.
+    const annotations = failed.flatMap((test) =>
+      test.file
+        ? [
+            {
+              message: test.message?.split("\n")[0] || "Test failed",
+              properties: { title: test.name, file: test.file, startLine: test.line },
+            },
+          ]
+        : [],
+    );
+    addAnnotations(
+      "error",
+      annotations,
+      (left) =>
+        `${plural(left, "more failed test")} without annotations. The ${fragment.title} section has the details.`,
+      failed.length,
+    );
   }
 
   const file = await writeFragment(fragmentDir(core.getInput("fragment-dir")), fragment);
