@@ -1,0 +1,84 @@
+<?xml version="1.0" ?>
+<!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
+<coverage lines-valid="19" lines-covered="16" line-rate="0.8421" branches-valid="24" branches-covered="20" branch-rate="0.8332999999999999" timestamp="1797925014402" complexity="0" version="0.1">
+  <sources>
+    <source>/home/runner/work/actions/actions</source>
+  </sources>
+  <packages>
+    <package name="main" line-rate="0.8421" branch-rate="0.8332999999999999">
+      <classes>
+        <class name="changelog.ts" filename="src/lib/changelog.ts" line-rate="1" branch-rate="1">
+          <methods>
+            <method name="stripHeading" hits="4" signature="()V">
+              <lines>
+                <line number="2" hits="4"/>
+              </lines>
+            </method>
+            <method name="demoteHeadings" hits="4" signature="()V">
+              <lines>
+                <line number="10" hits="4"/>
+              </lines>
+            </method>
+            <method name="(anonymous_2)" hits="21" signature="()V">
+              <lines>
+                <line number="14" hits="21"/>
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="3" hits="4" branch="false"/>
+            <line number="11" hits="4" branch="false"/>
+            <line number="12" hits="4" branch="false"/>
+            <line number="15" hits="21" branch="false"/>
+            <line number="16" hits="21" branch="true" condition-coverage="100% (5/5)"/>
+            <line number="17" hits="4" branch="true" condition-coverage="100% (2/2)"/>
+            <line number="18" hits="4" branch="false"/>
+            <line number="20" hits="17" branch="true" condition-coverage="100% (4/4)"/>
+          </lines>
+        </class>
+        <class name="github-env.ts" filename="src/lib/github-env.ts" line-rate="0.7272" branch-rate="0.6923">
+          <methods>
+            <method name="eventPayload" hits="18" signature="()V">
+              <lines>
+                <line number="8" hits="18"/>
+              </lines>
+            </method>
+            <method name="headSha" hits="18" signature="()V">
+              <lines>
+                <line number="19" hits="18"/>
+              </lines>
+            </method>
+            <method name="runUrl" hits="16" signature="()V">
+              <lines>
+                <line number="23" hits="16"/>
+              </lines>
+            </method>
+            <method name="codeBlock" hits="22" signature="()V">
+              <lines>
+                <line number="29" hits="22"/>
+              </lines>
+            </method>
+            <method name="(anonymous_4)" hits="0" signature="()V">
+              <lines>
+                <line number="30" hits="0"/>
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="9" hits="18" branch="false"/>
+            <line number="10" hits="18" branch="true" condition-coverage="50% (1/2)"/>
+            <line number="11" hits="0" branch="false"/>
+            <line number="12" hits="0" branch="false"/>
+            <line number="14" hits="0" branch="false"/>
+            <line number="20" hits="18" branch="true" condition-coverage="100% (3/3)"/>
+            <line number="24" hits="16" branch="false"/>
+            <line number="25" hits="16" branch="true" condition-coverage="40% (2/5)"/>
+            <line number="30" hits="22" branch="true" condition-coverage="100% (2/2)"/>
+            <line number="31" hits="22" branch="false"/>
+            <line number="32" hits="22" branch="false"/>
+          </lines>
+        </class>
+      </classes>
+    </package>
+  </packages>
+</coverage>

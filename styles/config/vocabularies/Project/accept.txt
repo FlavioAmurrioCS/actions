@@ -10,3 +10,6 @@ monorepo
 prek
 changie
 Surefire
+Cobertura
+LCOV
+coverlet

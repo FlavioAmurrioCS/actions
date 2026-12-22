@@ -13,6 +13,7 @@
     "build": "vp pack",
     "dev": "vp pack --watch",
     "test": "vp test",
+    "test:ci": "vp test --coverage --reporter=default --reporter=junit --outputFile.junit=junit.xml",
     "check": "vp check"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
     "typescript": "^7.0.2",
     "vite-plus": "catalog:"
   },

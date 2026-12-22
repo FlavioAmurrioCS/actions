@@ -22,13 +22,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # coverage-report compares the PR with its merge-base on origin/main.
+          fetch-depth: 0
       # Only the build tools; versions come from .config/mise/config.toml.
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: node pnpm viteplus changie # changie: tests/changie.test.ts runs the real CLI
       - run: vp install --frozen-lockfile
       - run: vp check
-      - run: vp test --reporter=default --reporter=junit --outputFile.junit=junit.xml
+      # Tests with coverage (vite.config.ts), plus a JUnit report.
+      - run: vp run test:ci
       - run: vp pack
       - name: Check dist/ is up to date
         run: |
@@ -38,17 +41,23 @@ jobs:
             git diff --stat dist/
             exit 1
           fi
-      # The test results go into the report job's comment: write the fragment here, hand it over as an artifact.
+      # Test results and coverage go into the report job's comment: write the fragments here and
+      # hand them over as an artifact.
       - if: ${{ !cancelled() }}
         uses: ./junit-report # zizmor: ignore[self-repository]
         with:
           files: junit.xml
-          fragment-dir: ${{ runner.temp }}/junit-fragment
+          fragment-dir: ${{ runner.temp }}/report-fragments
+      - if: ${{ !cancelled() }}
+        uses: ./coverage-report # zizmor: ignore[self-repository]
+        with:
+          files: coverage/lcov.info
+          fragment-dir: ${{ runner.temp }}/report-fragments
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pr-report-tests
-          path: ${{ runner.temp }}/junit-fragment
+          path: ${{ runner.temp }}/report-fragments
           if-no-files-found: ignore
           retention-days: 1
 

@@ -8,14 +8,15 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
 ## Actions
 
-| Action                              | Description                                                |
-| ----------------------------------- | ---------------------------------------------------------- |
-| [`pre-commit`](pre-commit/)         | Run pre-commit or prek and write a report fragment.        |
-| [`junit-report`](junit-report/)     | Turn JUnit XML test reports into a report fragment.        |
-| [`sticky-comment`](sticky-comment/) | Collect report fragments into one PR comment.              |
-| [`changie`](changie/)               | Roll changie fragments into a release, or read the latest. |
-| [`sticky-pr`](sticky-pr/)           | Commit changes to one branch and open or update its PR.    |
-| [`release`](release/)               | Tag a release, move the major tag, create the Release.     |
+| Action                                | Description                                                |
+| ------------------------------------- | ---------------------------------------------------------- |
+| [`pre-commit`](pre-commit/)           | Run pre-commit or prek and write a report fragment.        |
+| [`junit-report`](junit-report/)       | Turn JUnit XML test reports into a report fragment.        |
+| [`coverage-report`](coverage-report/) | Turn coverage reports into a report fragment.              |
+| [`sticky-comment`](sticky-comment/)   | Collect report fragments into one PR comment.              |
+| [`changie`](changie/)                 | Roll changie fragments into a release, or read the latest. |
+| [`sticky-pr`](sticky-pr/)             | Commit changes to one branch and open or update its PR.    |
+| [`release`](release/)                 | Tag a release, move the major tag, create the Release.     |
 
 The actions pass **fragments** to each other: small JSON files that each
 describe one result (see the format below). Reports and changes go in separate
@@ -164,6 +165,75 @@ Most test runners can write JUnit XML:
       title: Tests (Python ${{ matrix.python }})
       annotate: ${{ matrix.python == '3.13' }}
   ```
+
+### `coverage-report`
+
+Reads Cobertura XML or LCOV coverage reports and writes a fragment with the
+total and the coverage of the lines the PR changes. A total such as 84% says
+little in a review. "3 of 5 changed lines are covered, line 40 in `cart.py`
+isn't" is something to act on.
+
+| Input               | Default                  | Description                               |
+| ------------------- | ------------------------ | ----------------------------------------- |
+| `files`             | required                 | Report globs, one per line                |
+| `min-coverage`      | none                     | Minimum line coverage of the report, %    |
+| `min-diff-coverage` | none                     | Minimum line coverage of changed lines, % |
+| `fail-on-threshold` | `false`                  | Fail this step below a minimum            |
+| `annotate`          | `false`                  | Warn on uncovered changed lines           |
+| `base`              | the PR's base branch     | Ref to compare with                       |
+| `if-no-files`       | `warn`                   | `warn`, `error` or `ignore`               |
+| `id`                | `coverage`               | Fragment id, the section key              |
+| `title`             | the id                   | Section title                             |
+| `order`             | none                     | Section position                          |
+| `fragment-dir`      | `$RUNNER_TEMP/pr-report` | Where to write the fragment               |
+
+Outputs: `result`, `coverage`, `diff-coverage` and `fragment`.
+
+| Format        | Written by                                                           |
+| ------------- | -------------------------------------------------------------------- |
+| Cobertura XML | pytest-cov (`--cov-report=xml`), coverage.py, Vitest, Jest, coverlet |
+| LCOV          | Vitest, Jest, c8, coverage.py (`coverage lcov`), `cargo llvm-cov`    |
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 0 # for the changed lines
+- run: pytest --cov --cov-report=xml
+- if: ${{ !cancelled() }}
+  uses: FlavioAmurrioCS/actions/coverage-report@v1
+  with:
+    files: coverage.xml
+    min-diff-coverage: 80
+```
+
+- **Changed lines** come from `git diff` against the merge-base with the PR's
+  base branch, uncommitted changes included. Lines the report has no data
+  for, such as comments, don't count. On the base branch itself, such as on a
+  push to `main`, the section shows the total only.
+- **Measure the source only**, such as `--cov=src`. When the report includes
+  the tests, changed test lines count as covered changed lines.
+- **Status:** `failure` below a minimum, and `neutral` when the PR doesn't
+  change any line with coverage data. Otherwise `success`. The step fails only with
+  `fail-on-threshold`.
+- **Annotations:** GitHub keeps 10 warnings per step. Past that, the last
+  warning says how many runs it left out, and the section lists them all.
+- **Matrix jobs:** upload each job's report and run `coverage-report` once on
+  all of them, with `annotate` there. With a step per job, every job
+  annotates the same lines.
+- **Several reports merge.** Hits add up. Within one format, a branch counts
+  as covered when any report took it. That needs LCOV, or Cobertura from
+  coverage.py, whose reports list the missed branches. Other Cobertura
+  reports give counts only. For those, and across formats, the action keeps
+  the higher count, a lower bound. For a matrix, write the same format in
+  every job.
+- **Numbers:** the section shows lines and branches apart and rounds down.
+  pytest-cov's terminal report with `branch = true` combines the two into one
+  number, so it differs.
+- **Paths:** the action joins Cobertura's file names with its `<source>`
+  roots and uses the first path that exists. Every report path becomes a path
+  from the repository root.
+- **Vitest:** prefer LCOV (`lcovonly`). Vitest's Cobertura leaves out
+  branches on lines without a statement, such as default parameters.
 
 ### `sticky-comment`
 
