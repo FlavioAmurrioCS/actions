@@ -16,11 +16,19 @@ inputs:
     description: How many failed tests get an item and details. The summary counts every failure.
     required: false
     default: "20"
+  label:
+    description: >-
+      Label each report by the job it came from, to combine a matrix's reports into one section. A template:
+      `{dir}` is the report's folder name and `{file}` its file name without the extension. The start that
+      every label shares, up to a `-` or `_`, is dropped. Each failed test gets one item that lists the
+      labels of the jobs it failed in.
+    required: false
+    default: ""
   annotate:
     description: >-
       Add an error annotation for each failed test with a known location, up to GitHub's 10 per step. Past
-      that, the tenth also counts the failures left out. Turn it off in all but one job of a matrix, or when
-      the test runner annotates failures itself.
+      that, the tenth also counts the failures left out. In a matrix, run the action once on every job's
+      report with `label`. Turn it off when the test runner annotates failures itself.
     required: false
     default: "true"
   fail-on-failure:
@@ -49,7 +57,7 @@ outputs:
   result:
     description: "`success`, `failure`, `skipped` (every test skipped) or `neutral` (no tests or no reports)."
   failed:
-    description: Number of failed tests.
+    description: Number of failed test cases, across every report. A test that fails in 3 jobs counts 3.
   fragment:
     description: Path of the fragment file.
 runs:

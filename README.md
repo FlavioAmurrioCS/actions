@@ -98,6 +98,7 @@ then this action with `if: ${{ !cancelled() }}` so failures get reported too.
 | `files`           | required                 | Report globs, one per line        |
 | `if-no-files`     | `warn`                   | `warn`, `error` or `ignore`       |
 | `max-failures`    | `20`                     | Failed tests listed, with details |
+| `label`           | none                     | Label per report, for a matrix    |
 | `annotate`        | `true`                   | Annotate failed tests             |
 | `fail-on-failure` | `false`                  | Fail this step when a test failed |
 | `id`              | `tests`                  | Fragment id, the section key      |
@@ -153,22 +154,53 @@ Most test runners can write JUnit XML:
   test step that crashed before writing one still shows up that way. A report
   that isn't valid JUnit XML fails the step.
 
-- **Matrix jobs:** each job's fragment needs its own `id`, such as
-  `tests-${{ matrix.python }}`. Combine them as in
-  [Fragments from other jobs](#fragments-from-other-jobs). A test that fails
-  in every job gets an annotation from each of them. To annotate once, turn
-  `annotate` on in one job only. A test that fails only in another job then
-  doesn't get an annotation, and shows only in that job's section:
+- **Matrix jobs:** upload each job's report, then run `junit-report` once on
+  all of them with a `label`. download-artifact puts each artifact in a
+  folder of its own name, so `{dir}` labels each report by its job. The start
+  all labels share, such as `junit-`, is dropped. Give the report job
+  `if: ${{ !cancelled() }}`. Without it, a job with `needs:` is skipped when a
+  test job fails, which is when the section matters most.
 
   ```yaml
-  - if: ${{ !cancelled() }}
-    uses: FlavioAmurrioCS/actions/junit-report@v1
-    with:
-      files: junit.xml
-      id: tests-${{ matrix.python }}
-      title: Tests (Python ${{ matrix.python }})
-      annotate: ${{ matrix.python == '3.13' }}
+  jobs:
+    test:
+      runs-on: ubuntu-latest
+      strategy:
+        matrix:
+          python: ["3.12", "3.13"]
+      steps:
+        # ... run the tests, writing junit.xml
+        - if: ${{ !cancelled() }}
+          uses: actions/upload-artifact@v7
+          with:
+            name: junit-${{ matrix.python }}
+            path: junit.xml
+    report:
+      runs-on: ubuntu-latest
+      needs: test
+      if: ${{ !cancelled() }}
+      permissions:
+        pull-requests: write # for sticky-comment
+      steps:
+        - uses: actions/download-artifact@v8
+          with:
+            pattern: junit-*
+            path: junit
+        - uses: FlavioAmurrioCS/actions/junit-report@v1
+          with:
+            files: junit/*/junit.xml
+            label: "{dir}"
+        - uses: FlavioAmurrioCS/actions/sticky-comment@v1
   ```
+
+  The section counts every job, and its details have a table per job. Each
+  failed test gets one item and one annotation that list its jobs, such as
+  `tests/test_api.py::test_x [3.12, 3.13]`. When the jobs fail with
+  different messages, the details show each message with its jobs.
+
+  A job that doesn't upload a report, such as one that crashed before the
+  tests ran, is missing from the section and its table. The job itself still
+  fails, and its check shows red.
 
 ### `coverage-report`
 

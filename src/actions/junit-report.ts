@@ -1,7 +1,7 @@
 import * as core from "@actions/core";
 import { XMLParser } from "fast-xml-parser";
 import { readFile } from "node:fs/promises";
-import { relative } from "node:path";
+import { basename, dirname, extname, relative } from "node:path";
 import { fragmentDir, writeFragment, type Fragment, type Status } from "../lib/fragment.ts";
 import { codeBlock, headSha, runUrl } from "../lib/github-env.ts";
 import { addAnnotations } from "../lib/annotations.ts";
@@ -29,6 +29,8 @@ export interface TestReport {
   cases: TestCase[];
   /** Seconds, from the root element when it has a time, otherwise the sum of the suites. */
   time: number;
+  /** The job the report came from, such as `3.12` in a matrix, from the `label` input. */
+  label?: string;
 }
 
 type Node = Record<string, unknown>;
@@ -219,6 +221,102 @@ export function formatDuration(totalSeconds: number): string {
   return `${minutes}m ${Math.round(totalSeconds - minutes * 60)}s`;
 }
 
+/**
+ * The label for a report, from a template: `{dir}` is the name of the report's
+ * folder, where download-artifact puts each artifact, and `{file}` its file
+ * name without the extension.
+ */
+export function reportLabel(template: string, file: string): string {
+  return template.replace(/\{(\w*)\}/g, (_, key: string) => {
+    if (key === "dir") return basename(dirname(file));
+    if (key === "file") return basename(file, extname(file));
+    throw new Error(`Unknown placeholder {${key}} in label. Use {dir} or {file}.`);
+  });
+}
+
+/**
+ * Drops the start that every label shares, up to a `-`, `_` or space, so
+ * `junit-3.12` and `junit-3.13` become `3.12` and `3.13`.
+ */
+export function trimSharedPrefix(labels: string[]): string[] {
+  if (labels.length < 2) return labels;
+  let shared = labels[0]!;
+  for (const label of labels) {
+    while (!label.startsWith(shared)) shared = shared.slice(0, -1);
+  }
+  const cut =
+    Math.max(shared.lastIndexOf("-"), shared.lastIndexOf("_"), shared.lastIndexOf(" ")) + 1;
+  if (cut === 0 || labels.some((label) => label.length === cut)) return labels;
+  return labels.map((label) => label.slice(cut));
+}
+
+/** The first line of a failure's message. */
+function firstLine(test: TestCase): string {
+  return test.message?.split("\n")[0] || "Test failed";
+}
+
+/** One message a failed test gave, with the jobs that gave it. */
+export interface FailureVariant {
+  /** The first failure with this message, for its text and output. */
+  test: TestCase;
+  labels: string[];
+}
+
+export interface FailureGroup {
+  /** The first failure, for the test's name and location. */
+  test: TestCase;
+  /** The labels of the reports it failed in, in report order. */
+  labels: string[];
+  /** Its distinct first message lines, in the order first seen. */
+  variants: FailureVariant[];
+}
+
+/**
+ * Failed tests. In labeled reports, a test's failures merge into one group,
+ * with a variant per distinct first message line: a version or an address in
+ * the message doesn't split the test. Reports without a label keep a group
+ * per failure.
+ */
+export function groupFailures(reports: TestReport[]): FailureGroup[] {
+  const groups: FailureGroup[] = [];
+  const byName = new Map<string, FailureGroup>();
+  for (const report of reports) {
+    for (const test of report.cases) {
+      if (test.status !== "failure") continue;
+      const { label } = report;
+      if (label === undefined) {
+        groups.push({ test, labels: [], variants: [{ test, labels: [] }] });
+        continue;
+      }
+      let group = byName.get(test.name);
+      if (!group) {
+        group = { test, labels: [], variants: [] };
+        byName.set(test.name, group);
+        groups.push(group);
+      }
+      if (!group.labels.includes(label)) group.labels.push(label);
+      const variant = group.variants.find((v) => firstLine(v.test) === firstLine(test));
+      if (!variant) group.variants.push({ test, labels: [label] });
+      else if (!variant.labels.includes(label)) variant.labels.push(label);
+    }
+  }
+  return groups;
+}
+
+/** ` [3.11, 3.12]` after a failure that has labels. */
+function labelSuffix(labels: string[]): string {
+  return labels.length ? ` [${labels.join(", ")}]` : "";
+}
+
+/** The annotation message: the jobs before each distinct message. */
+export function annotationMessage(group: FailureGroup): string {
+  if (group.variants.length === 1) {
+    const prefix = group.labels.length ? `[${group.labels.join(", ")}] ` : "";
+    return prefix + firstLine(group.test);
+  }
+  return group.variants.map((v) => `[${v.labels.join(", ")}] ${firstLine(v.test)}`).join("\n");
+}
+
 export interface ReportOptions {
   id: string;
   title: string;
@@ -234,9 +332,10 @@ export function buildJUnitFragment(reports: TestReport[], options: ReportOptions
   const cases = reports.flatMap((r) => r.cases);
   const count = (status: TestCase["status"]) => cases.filter((c) => c.status === status).length;
   const failed = cases.filter((c) => c.status === "failure");
+  const groups = groupFailures(reports);
   const flaky = cases.filter((c) => c.flaky).length;
   const errors = options.errors ?? [];
-  const shown = failed.slice(0, Math.max(0, options.maxFailures));
+  const shown = groups.slice(0, Math.max(0, options.maxFailures));
 
   const summary = [
     `${count("success")} passed`,
@@ -247,14 +346,33 @@ export function buildJUnitFragment(reports: TestReport[], options: ReportOptions
   ].join(" · ");
 
   const details: string[] = [];
-  for (const test of shown) {
-    const where = test.file ? ` (\`${test.file}${test.line ? `:${test.line}` : ""}\`)` : "";
-    details.push(`#### \`${test.name}\`${where}`, "");
-    details.push(codeBlock(test.text || test.message || "failed", "text"), "");
-    if (test.output) details.push("Output:", "", codeBlock(test.output, "text"), "");
+  const labeled = reports.filter((r) => r.label !== undefined);
+  if (labeled.length > 1) {
+    details.push("| Job | Passed | Failed | Skipped | Time |", "| --- | --- | --- | --- | --- |");
+    for (const report of labeled) {
+      const n = (status: TestCase["status"]) =>
+        report.cases.filter((c) => c.status === status).length;
+      details.push(
+        `| ${report.label} | ${n("success")} | ${n("failure")} | ${n("skipped")} | ${formatDuration(report.time)} |`,
+      );
+    }
+    details.push("");
   }
-  if (failed.length > shown.length) {
-    details.push(`…and ${failed.length - shown.length} more failed tests.`, "");
+  for (const group of shown) {
+    const { test } = group;
+    const where = test.file ? ` (\`${test.file}${test.line ? `:${test.line}` : ""}\`)` : "";
+    details.push(`#### \`${test.name}\`${where}${labelSuffix(group.labels)}`, "");
+    for (const variant of group.variants) {
+      // With several messages, each gets its jobs and its own text.
+      if (group.variants.length > 1) details.push(`${variant.labels.join(", ")}:`, "");
+      details.push(codeBlock(variant.test.text || variant.test.message || "failed", "text"), "");
+      if (variant.test.output) {
+        details.push("Output:", "", codeBlock(variant.test.output, "text"), "");
+      }
+    }
+  }
+  if (groups.length > shown.length) {
+    details.push(`…and ${groups.length - shown.length} more failed tests.`, "");
   }
   for (const error of errors) details.push(`Couldn't read ${error}`, "");
 
@@ -271,10 +389,13 @@ export function buildJUnitFragment(reports: TestReport[], options: ReportOptions
     sha: options.sha,
     summary: cases.length || !errors.length ? summary : `Couldn't read ${errors.length} report(s)`,
     itemsSummary: plural(shown.length, "failed test"),
-    items: shown.map((test) => ({
-      name: test.name,
+    items: shown.map((group) => ({
+      name: group.test.name + labelSuffix(group.labels),
       status: "failure",
-      note: test.message?.split("\n")[0]?.slice(0, 120),
+      note:
+        group.variants.length > 1
+          ? `${group.variants.length} different messages, such as: ${firstLine(group.test).slice(0, 100)}`
+          : group.test.message?.split("\n")[0]?.slice(0, 120),
     })),
     details: details.join("\n").trim() || undefined,
     runUrl: options.runUrl,
@@ -322,12 +443,14 @@ export async function main(): Promise<void> {
     return;
   }
 
+  const template = core.getInput("label");
+  const labels = template ? trimSharedPrefix(files.map((file) => reportLabel(template, file))) : [];
   const reports: TestReport[] = [];
   const errors: string[] = [];
-  for (const file of files) {
+  for (const [i, file] of files.entries()) {
     const name = relative(process.cwd(), file);
     try {
-      reports.push(parseJUnit(await readFile(file, "utf8")));
+      reports.push({ ...parseJUnit(await readFile(file, "utf8")), label: labels[i] });
     } catch (error) {
       errors.push(`\`${name}\`: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -335,16 +458,21 @@ export async function main(): Promise<void> {
 
   const fragment = buildJUnitFragment(reports, { ...base, ...meta, errors });
   const failed = reports.flatMap((r) => r.cases).filter((c) => c.status === "failure");
-  // Off in all but one matrix job, or when the test runner annotates failures itself.
+  // Off when the test runner annotates failures itself. A matrix runs this once, with `label`.
   const annotate = core.getBooleanInput("annotate");
   if (annotate) {
-    // Failures without a file can't be annotated, but count among the ones left out.
-    const annotations = failed.flatMap((test) =>
-      test.file
+    // One per failed test. Those without a file can't be annotated, but count among the ones left out.
+    const groups = groupFailures(reports);
+    const annotations = groups.flatMap((group) =>
+      group.test.file
         ? [
             {
-              message: test.message?.split("\n")[0] || "Test failed",
-              properties: { title: test.name, file: test.file, startLine: test.line },
+              message: annotationMessage(group),
+              properties: {
+                title: group.test.name,
+                file: group.test.file,
+                startLine: group.test.line,
+              },
             },
           ]
         : [],
@@ -354,7 +482,7 @@ export async function main(): Promise<void> {
       annotations,
       (left) =>
         `${plural(left, "more failed test")} without annotations. The ${fragment.title} section has the details.`,
-      failed.length,
+      groups.length,
     );
   }
 
