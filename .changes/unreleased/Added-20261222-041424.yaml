@@ -1,3 +1,0 @@
-kind: Added
-body: '`junit-report` `label` input: combines a matrix''s reports into one section. Each report gets a label from its folder or file name, and each failed test gets one item and one annotation that list its jobs, with each distinct message in the details.'
-time: 2026-12-22T04:14:24.288924-05:00

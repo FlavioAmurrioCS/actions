@@ -1,5 +1,11 @@
 # actions Change Log
 
+## v1.4.0 - 2026-12-22
+
+### Added
+
+- `junit-report` `label` input: combines a matrix's reports into one section. Each report gets a label from its folder or file name, and each failed test gets one item and one annotation that list its jobs, with each distinct message in the details.
+
 ## v1.3.0 - 2026-12-22
 
 ### Added
