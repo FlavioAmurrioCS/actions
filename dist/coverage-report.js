@@ -3,10 +3,10 @@ import { n as XMLParser } from "./glob.js";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, normalize, relative, resolve } from "node:path";
+import { n as parseIfNoFiles, r as addAnnotations, t as findFiles } from "./reports.js";
 import { i as writeFragment, n as fragmentDir } from "./fragment.js";
 import { n as headSha, r as runUrl } from "./github-env.js";
 import { r as plural } from "./render.js";
-import { n as parseIfNoFiles, t as findFiles } from "./reports.js";
 // src/lib/diff.ts
 async function tryGit(args) {
 	const result = await getExecOutput("git", args, {
@@ -416,30 +416,21 @@ function buildCoverageResult(coverage, changes, options) {
 		changedFiles
 	};
 }
-/** GitHub keeps this many warning annotations per step and drops the rest. */
-const MAX_ANNOTATIONS = 10;
 /**
 * Warns on each run of uncovered changed lines. Past GitHub's limit, the last
 * warning also says how many runs it left out.
 */
 function annotateUncovered(files) {
 	const runs = files.flatMap((f) => f.uncovered.map(([start, end]) => ({
-		path: f.path,
-		start,
-		end
-	})));
-	const shown = runs.slice(0, MAX_ANNOTATIONS);
-	const left = runs.length - shown.length;
-	shown.forEach(({ path, start, end }, i) => {
-		const message = start === end ? `Line ${start} isn't covered by tests.` : `Lines ${start}–${end} aren't covered by tests.`;
-		const more = left && i === shown.length - 1 ? ` ${plural(left, "more uncovered run")} of changed lines, without annotations. The coverage section lists them all.` : "";
-		warning(message + more, {
+		message: start === end ? `Line ${start} isn't covered by tests.` : `Lines ${start}–${end} aren't covered by tests.`,
+		properties: {
 			title: "Not covered",
-			file: path,
+			file: f.path,
 			startLine: start,
 			endLine: end
-		});
-	});
+		}
+	})));
+	addAnnotations("warning", runs, (left) => `${plural(left, "more uncovered run")} of changed lines, without annotations. The coverage section lists them all.`);
 }
 function percentInput(name) {
 	const value = getInput(name).trim().replace(/%$/, "");

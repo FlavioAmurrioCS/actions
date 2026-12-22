@@ -145,6 +145,10 @@ Most test runners can write JUnit XML:
   unless the run picks its reporters, and pytest does with a plugin such as
   `pytest-github-actions-annotate-failures`.
 
+- **Annotation limit:** GitHub keeps 10 errors per step. Past that, the tenth
+  error also counts the failures left out, and the section lists them, up to
+  `max-failures`.
+
 - **Missing reports:** with `warn`, the section says no report was found. A
   test step that crashed before writing one still shows up that way. A report
   that isn't valid JUnit XML fails the step.

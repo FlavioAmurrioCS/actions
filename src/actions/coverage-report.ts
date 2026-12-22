@@ -3,6 +3,7 @@ import { XMLParser } from "fast-xml-parser";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, normalize, relative, resolve } from "node:path";
+import { addAnnotations } from "../lib/annotations.ts";
 import { changedLines, repoRoot, type ChangedLines } from "../lib/diff.ts";
 import { fragmentDir, writeFragment, type Fragment, type Status } from "../lib/fragment.ts";
 import { headSha, runUrl } from "../lib/github-env.ts";
@@ -463,36 +464,26 @@ export function buildCoverageResult(
   return { fragment, coverage: total, diffCoverage, missed, changedFiles };
 }
 
-/** GitHub keeps this many warning annotations per step and drops the rest. */
-const MAX_ANNOTATIONS = 10;
-
 /**
  * Warns on each run of uncovered changed lines. Past GitHub's limit, the last
  * warning also says how many runs it left out.
  */
 export function annotateUncovered(files: ChangedFile[]): void {
   const runs = files.flatMap((f) =>
-    f.uncovered.map(([start, end]) => ({ path: f.path, start, end })),
+    f.uncovered.map(([start, end]) => ({
+      message:
+        start === end
+          ? `Line ${start} isn't covered by tests.`
+          : `Lines ${start}–${end} aren't covered by tests.`,
+      properties: { title: "Not covered", file: f.path, startLine: start, endLine: end },
+    })),
   );
-  const shown = runs.slice(0, MAX_ANNOTATIONS);
-  const left = runs.length - shown.length;
-  shown.forEach(({ path, start, end }, i) => {
-    const message =
-      start === end
-        ? `Line ${start} isn't covered by tests.`
-        : `Lines ${start}–${end} aren't covered by tests.`;
-    // The last warning also counts the runs left out, so all of them stay in the diff.
-    const more =
-      left && i === shown.length - 1
-        ? ` ${plural(left, "more uncovered run")} of changed lines, without annotations. The coverage section lists them all.`
-        : "";
-    core.warning(message + more, {
-      title: "Not covered",
-      file: path,
-      startLine: start,
-      endLine: end,
-    });
-  });
+  addAnnotations(
+    "warning",
+    runs,
+    (left) =>
+      `${plural(left, "more uncovered run")} of changed lines, without annotations. The coverage section lists them all.`,
+  );
 }
 
 function percentInput(name: string): number | undefined {
