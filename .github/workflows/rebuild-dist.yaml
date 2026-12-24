@@ -1,0 +1,103 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+---
+# Renovate's hosted app can't run `vp pack`, so an update to a bundled dependency leaves dist/
+# stale and fails CI. This rebuilds dist/ on Renovate's PRs and commits it with a changie entry.
+#
+# The commit is pushed with the workflow token, which doesn't start workflow runs. To run CI on
+# it, so the required `report` check passes, close and reopen the PR.
+name: rebuild-dist
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs the updated dependencies' install scripts and build, so it gets no write token.
+  build:
+    if: >-
+      ${{ startsWith(github.head_ref, 'renovate/')
+      && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.pack.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The branch itself, not the merge with main that pull_request checks out.
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: node pnpm viteplus changie
+      - run: vp install --frozen-lockfile
+      - id: pack
+        name: Rebuild dist/
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          vp pack
+          if [ -z "$(git status --porcelain dist/)" ]; then
+            echo "dist/ is up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git status --short dist/
+          # changelog-check requires an entry when dist/ changes.
+          changie new --kind Dependencies --body "$TITLE"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.pack.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rebuilt-dist
+          path: |
+            dist/
+            .changes/unreleased/
+          include-hidden-files: true # .changes
+          retention-days: 1
+
+  # Installs and runs nothing from the PR: it only copies build's files and pushes them.
+  commit:
+    needs: build
+    if: ${{ needs.build.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # push the rebuilt dist/ to the PR branch
+    steps:
+      # Keeps the token for the push below; this job ends after it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rebuilt-dist
+          path: ${{ runner.temp }}/rebuilt
+      - name: Commit and push
+        env:
+          BRANCH: ${{ github.head_ref }}
+          BUILT_SHA: ${{ github.event.pull_request.head.sha }}
+          REBUILT: ${{ runner.temp }}/rebuilt
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$BUILT_SHA" ]; then
+            echo "::notice::$BRANCH has moved on since build ran. The run for its new commit rebuilds dist/."
+            exit 0
+          fi
+          rm -rf dist
+          cp -R "$REBUILT/dist" dist
+          cp -R "$REBUILT/.changes/unreleased/." .changes/unreleased/
+          git add dist .changes/unreleased
+          # renovate.json lists this author in gitIgnoredAuthors, so Renovate keeps rebasing the branch.
+          git -c core.hooksPath=/dev/null \
+            -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Rebuild dist/"
+          git -c core.hooksPath=/dev/null push origin "HEAD:refs/heads/$BRANCH"

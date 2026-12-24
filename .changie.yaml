@@ -22,6 +22,9 @@ kinds:
     auto: patch
   - label: Security
     auto: patch
+  # Dependency updates that change dist/, such as the entries rebuild-dist.yaml adds.
+  - label: Dependencies
+    auto: patch
 newlines:
   afterChangelogHeader: 0
   beforeChangelogVersion: 1
