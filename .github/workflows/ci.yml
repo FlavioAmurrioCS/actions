@@ -64,6 +64,7 @@ jobs:
   # Uses this repo's own pre-commit and sticky-comment actions on itself.
   report:
     # Waits for build's test results, and still reports when build failed.
+    # Its last step is the check main requires.
     needs: build
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -91,3 +92,9 @@ jobs:
           path: ${{ runner.temp }}/pr-report
       - if: ${{ always() }}
         uses: ./sticky-comment # zizmor: ignore[self-repository]
+      # The pre-commit step fails this job by itself, but build's result has to be checked here.
+      - name: Every job passed
+        if: ${{ !cancelled() }}
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"

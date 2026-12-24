@@ -1,5 +1,5 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>FlavioAmurrioCS/renovate-config"],
-  "enabledManagers": ["github-actions", "mise", "pep621", "pre-commit"]
+  "enabledManagers": ["github-actions", "mise", "npm", "pep621", "pre-commit"]
 }
