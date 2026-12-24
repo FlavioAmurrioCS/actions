@@ -1,5 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>FlavioAmurrioCS/renovate-config"],
-  "enabledManagers": ["github-actions", "mise", "npm", "pep621", "pre-commit"]
+  "enabledManagers": ["github-actions", "mise", "npm", "pep621", "pre-commit"],
+  "packageRules": [
+    {
+      "description": "The actions run on node24, so keep @types/node on Node 24's major",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "<25"
+    }
+  ]
 }
