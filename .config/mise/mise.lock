@@ -74,7 +74,7 @@ provenance = "github-attestations"
 [[tools.node]]
 version = "24.24.0"
 backend = "core:node"
-specifiers = ["24"]
+specifiers = ["24.24.0"]
 
 [tools.node."platforms.linux-arm64"]
 checksum = "sha256:b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8"

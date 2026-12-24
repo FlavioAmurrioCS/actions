@@ -430,15 +430,15 @@ which the `changie` action uses for release notes. See
 
 ## Development
 
-Tools are pinned in `.config/mise/config.toml`. That includes Node 24, pnpm,
+Tools are pinned in `.config/mise/config.toml`. That includes Node, pnpm,
 Vite+, changie and the lint tools.
 
 ```sh
 mise run setup  # sync vale styles, install the pre-commit hooks
 vp install
 vp check        # format, lint, type check
-vp test
-vp pack         # build dist/ (commit the result; CI fails when it is stale)
+vp test         # or: mise run test
+vp pack         # or: mise run build. Commit dist/; CI fails when it is stale.
 mise run lint   # every pre-commit hook on every file
 ```
 
@@ -466,11 +466,11 @@ it by hand. All actions share one version.
 - **The first release is v1.0.0.** `prepare-release.yaml` passes
   `initial-version: v1.0.0`, since changie's `auto` would start at v0.1.0.
 
-- **CI on the release PR may wait for approval.** GitHub Actions opens and
-  updates it with the workflow token. In this repo, opening it ran CI, but an
-  update created a run that waited for approval. Approve it on the run page,
-  or merge without it: the release PR only changes `CHANGELOG.md` and
-  `.changes/`.
+- **The release PR needs approval to run CI.** GitHub Actions opens and
+  updates it with the workflow token, so GitHub holds its `pull_request`
+  runs. Click **Approve workflows to run** on the PR. `main` requires the
+  `report` check, so the PR can't merge until it runs. Running CI by hand
+  doesn't help: a `workflow_dispatch` run's checks don't count for a PR.
 
 - **Locally,** `mise run release [version]` does the same roll-up, with
   `auto` (the default), `major`, `minor`, `patch` or `vX.Y.Z`. It refuses a

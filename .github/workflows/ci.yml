@@ -61,11 +61,65 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # Runs the release actions on this repo in modes that change nothing, so a broken bundle in
+  # them shows up here instead of at release time. They run from the committed dist/, as
+  # other repos use them; build checks that dist/ is current.
+  release-actions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # release only reads the tag; it can't write one here
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # tags, for the latest release
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: changie
+      - id: latest
+        uses: ./changie # zizmor: ignore[self-repository]
+        with:
+          command: latest
+      # Rolls any pending fragments into this throwaway checkout, as prepare-release does.
+      - id: batch
+        uses: ./changie # zizmor: ignore[self-repository]
+      # LICENSE doesn't change here, so sticky-pr stops before it pushes or opens a PR.
+      - id: sticky-pr
+        uses: ./sticky-pr # zizmor: ignore[self-repository]
+        with:
+          branch: ci/sticky-pr-check
+          add-paths: LICENSE
+      - id: tag
+        name: Find the newest release tag
+        run: echo "version=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n 1)" >> "$GITHUB_OUTPUT"
+      # The tag exists, so release stops before it creates anything.
+      - id: release
+        uses: ./release # zizmor: ignore[self-repository]
+        with:
+          version: ${{ steps.tag.outputs.version }}
+      - name: Check the outputs
+        env:
+          LATEST: ${{ steps.latest.outputs.version }}
+          NOTES: ${{ steps.latest.outputs.notes-file }}
+          BATCH_CHANGED: ${{ steps.batch.outputs.changed }}
+          STICKY_CHANGED: ${{ steps.sticky-pr.outputs.changed }}
+          RELEASED: ${{ steps.release.outputs.released }}
+        run: |
+          status=0
+          fail() { echo "::error::$1"; status=1; }
+          [[ $LATEST =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "changie latest gave no version: '$LATEST'"
+          [[ -f $NOTES ]] || fail "changie latest gave no notes file: '$NOTES'"
+          [[ $BATCH_CHANGED =~ ^(true|false)$ ]] || fail "changie batch didn't set changed"
+          [[ $STICKY_CHANGED == false ]] || fail "sticky-pr found changes to commit: '$STICKY_CHANGED'"
+          [[ $RELEASED == false ]] || fail "release didn't stop at the existing tag: '$RELEASED'"
+          exit "$status"
+
   # Uses this repo's own pre-commit and sticky-comment actions on itself.
   report:
-    # Waits for build's test results, and still reports when build failed.
+    # Waits for build's test results, and still reports when a job failed.
     # Its last step is the check main requires.
-    needs: build
+    needs: [build, release-actions]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
