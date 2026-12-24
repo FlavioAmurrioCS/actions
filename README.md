@@ -454,7 +454,13 @@ it by hand. All actions share one version.
   To commit without one, run `SKIP=changelog-check git commit`.
 
 - **Kinds decide the version bump.** Removed is a major bump. Added, Changed
-  and Deprecated are minor. Fixed and Security are patch.
+  and Deprecated are minor. Fixed, Security and Dependencies are patch.
+
+- **Renovate PRs get a rebuilt `dist/`.** When an update changes `dist/`,
+  `rebuild-dist.yaml` runs `vp pack` and pushes a commit with the new
+  `dist/` and a Dependencies entry. The workflow token's push doesn't start
+  CI, so the PR can't merge yet. Close and reopen it to run CI on that
+  commit, then review and merge it.
 
 - **Releases are automated.** When entries reach `main`,
   `prepare-release.yaml` opens or updates a `chore(release): vX.Y.Z` PR with

@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>FlavioAmurrioCS/renovate-config"],
   "enabledManagers": ["github-actions", "mise", "npm", "pep621", "pre-commit"],
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
     {
       "description": "The actions run on node24, so keep Node and @types/node on major 24",
