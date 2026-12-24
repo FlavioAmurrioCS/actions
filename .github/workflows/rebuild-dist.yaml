@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   # Runs the updated dependencies' install scripts and build, so it gets no write token.
-  build:
+  rebuild:
     if: >-
       ${{ startsWith(github.head_ref, 'renovate/')
       && github.event.pull_request.head.repo.full_name == github.repository }}
@@ -64,10 +64,10 @@ jobs:
           include-hidden-files: true # .changes
           retention-days: 1
 
-  # Installs and runs nothing from the PR: it only copies build's files and pushes them.
-  commit:
-    needs: build
-    if: ${{ needs.build.outputs.changed == 'true' }}
+  # Installs and runs nothing from the PR: it only copies rebuild's files and pushes them.
+  push:
+    needs: rebuild
+    if: ${{ needs.rebuild.outputs.changed == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -88,7 +88,7 @@ jobs:
           REBUILT: ${{ runner.temp }}/rebuilt
         run: |
           if [ "$(git rev-parse HEAD)" != "$BUILT_SHA" ]; then
-            echo "::notice::$BRANCH has moved on since build ran. The run for its new commit rebuilds dist/."
+            echo "::notice::$BRANCH has moved on since rebuild ran. The run for its new commit rebuilds dist/."
             exit 0
           fi
           rm -rf dist
