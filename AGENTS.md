@@ -57,4 +57,5 @@ Small GitHub Actions written in TypeScript. The README covers each action's inpu
 - **All actions share one version.** Add a changie entry with `changie new` for each change to `dist/` or an `action.yml`. Changes to CI, tests or docs alone don't need one.
 - **Renaming or removing an input is a Removed entry,** which makes the release a major bump. The same goes for an output. Add new inputs with a default that keeps the old behavior.
 - **Consumers pin these actions by commit SHA.** yurt, scriptx, system-hooks and the copier-python template get a change only when Renovate bumps their pin, so keep each release backward compatible.
-- **CI uses the actions on this repo.** `ci.yml`, `prepare-release.yaml` and `release.yaml` call them as `./<name>`, each with a `# zizmor: ignore[self-repository]` comment. Keep those comments.
+- **CI uses the actions on this repo.** `main.yaml`, `prepare-release.yaml` and `release.yaml` call them as `./<name>`, each with a `# zizmor: ignore[self-repository]` comment. Keep those comments.
+- **The shared setup comes from copier-python's `base` type.** Renovate opens a PR for each new template version. Change a config there when it applies to other repositories too. Don't edit `.copier-answers.yml` by hand.
