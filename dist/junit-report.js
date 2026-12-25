@@ -1,10 +1,9 @@
 import { a as info, c as setFailed, d as warning, i as getInput, l as setOutput, r as getBooleanInput } from "./core.js";
-import { n as XMLParser } from "./glob.js";
+import { i as XMLParser, n as parseIfNoFiles, r as addAnnotations, t as findFiles } from "./reports.js";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, extname, relative } from "node:path";
 import { i as writeFragment, n as fragmentDir } from "./fragment.js";
 import { n as headSha, r as runUrl, t as codeBlock } from "./github-env.js";
-import { n as parseIfNoFiles, r as addAnnotations, t as findFiles } from "./reports.js";
 import { r as plural } from "./render.js";
 // src/actions/junit-report.ts
 const parser = new XMLParser({
