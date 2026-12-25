@@ -1,9 +1,8 @@
 import { a as info, c as setFailed, d as warning, i as getInput, l as setOutput, p as getExecOutput, r as getBooleanInput } from "./core.js";
-import { n as XMLParser } from "./glob.js";
+import { i as XMLParser, n as parseIfNoFiles, r as addAnnotations, t as findFiles } from "./reports.js";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, normalize, relative, resolve } from "node:path";
-import { n as parseIfNoFiles, r as addAnnotations, t as findFiles } from "./reports.js";
 import { i as writeFragment, n as fragmentDir } from "./fragment.js";
 import { n as headSha, r as runUrl } from "./github-env.js";
 import { r as plural } from "./render.js";
