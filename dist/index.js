@@ -10,6 +10,7 @@ const registry = {
 	"junit-report": () => import("./junit-report.js"),
 	"pre-commit": () => import("./pre-commit.js"),
 	"push-to-pr": () => import("./push-to-pr.js"),
+	"python-dist-check": () => import("./python-dist-check.js"),
 	release: () => import("./release.js"),
 	"release-comments": () => import("./release-comments.js"),
 	"sticky-comment": () => import("./sticky-comment.js"),

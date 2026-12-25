@@ -8,17 +8,18 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
 ## Actions
 
-| Action                                  | Description                                                  |
-| --------------------------------------- | ------------------------------------------------------------ |
-| [`pre-commit`](pre-commit/)             | Run pre-commit or prek and write a report fragment.          |
-| [`junit-report`](junit-report/)         | Turn JUnit XML test reports into a report fragment.          |
-| [`coverage-report`](coverage-report/)   | Turn coverage reports into a report fragment.                |
-| [`sticky-comment`](sticky-comment/)     | Collect report fragments into one PR comment.                |
-| [`changie`](changie/)                   | Roll changie fragments into a release, or read the latest.   |
-| [`sticky-pr`](sticky-pr/)               | Commit changes to one branch and open or update its PR.      |
-| [`push-to-pr`](push-to-pr/)             | Push regenerated files to a PR's branch, such as Renovate's. |
-| [`release`](release/)                   | Tag a release, move the major tag, create the Release.       |
-| [`release-comments`](release-comments/) | Comment on the issues a release closes.                      |
+| Action                                    | Description                                                    |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| [`pre-commit`](pre-commit/)               | Run pre-commit or prek and write a report fragment.            |
+| [`junit-report`](junit-report/)           | Turn JUnit XML test reports into a report fragment.            |
+| [`coverage-report`](coverage-report/)     | Turn coverage reports into a report fragment.                  |
+| [`sticky-comment`](sticky-comment/)       | Collect report fragments into one PR comment.                  |
+| [`changie`](changie/)                     | Roll changie fragments into a release, or read the latest.     |
+| [`sticky-pr`](sticky-pr/)                 | Commit changes to one branch and open or update its PR.        |
+| [`push-to-pr`](push-to-pr/)               | Push regenerated files to a PR's branch, such as Renovate's.   |
+| [`release`](release/)                     | Tag a release, move the major tag, create the Release.         |
+| [`release-comments`](release-comments/)   | Comment on the issues a release closes.                        |
+| [`python-dist-check`](python-dist-check/) | Check that each built Python distribution reports its version. |
 
 The actions pass **fragments** to each other: small JSON files that each
 describe one result (see the format below). Reports and changes go in separate
@@ -470,6 +471,38 @@ comment:
 
 The idea comes from `comment-release-fixes`, which mise uses, in
 [jdx/workflows](https://github.com/jdx/workflows).
+
+### `python-dist-check`
+
+| Input      | Default                              | Description                                      |
+| ---------- | ------------------------------------ | ------------------------------------------------ |
+| `version`  | `uv version --short`                 | The version each distribution should report      |
+| `command`  | none                                 | Console script to run with `--version`           |
+| `package`  | the project's name from `uv version` | Distribution name for the metadata check         |
+| `dist-dir` | `dist`                               | Folder with the built `.whl` and `.tar.gz` files |
+
+A smoke test after `uv build`. It installs each wheel and source archive in
+`dist-dir` in a clean environment, and checks the version it reports:
+
+- With `command`, it runs `uvx --isolated --from <dist> <command> --version`
+  and takes the last word printed.
+- Without, it reads `importlib.metadata.version(<package>)` through
+  `uv run --isolated --no-project --with <dist>`.
+
+Before comparing, it drops a leading `v` and the leading zeros in each
+number, as Python's version normalization does. A tag such as `v2026.01.05`
+then matches `2026.1.5`. It reports every distribution that fails, then fails
+the step, and lists each one with its version in the job summary. It needs
+`uv` on `PATH`. When `version` or `package` is empty, it reads them with
+`uv version` in the working directory.
+
+```yaml
+- run: uv build
+- uses: FlavioAmurrioCS/actions/python-dist-check@v1
+  with:
+    command: yurt
+    version: ${{ needs.release.outputs.version }}
+```
 
 #### Fragments from other jobs
 

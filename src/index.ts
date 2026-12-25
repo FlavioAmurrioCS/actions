@@ -14,6 +14,7 @@ const registry: Record<string, () => Promise<ActionModule>> = {
   "junit-report": () => import("./actions/junit-report.ts"),
   "pre-commit": () => import("./actions/pre-commit.ts"),
   "push-to-pr": () => import("./actions/push-to-pr.ts"),
+  "python-dist-check": () => import("./actions/python-dist-check.ts"),
   release: () => import("./actions/release.ts"),
   "release-comments": () => import("./actions/release-comments.ts"),
   "sticky-comment": () => import("./actions/sticky-comment.ts"),
