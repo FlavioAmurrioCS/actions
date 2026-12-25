@@ -1,5 +1,11 @@
 # actions Change Log
 
+## v1.4.1 - 2026-12-25
+
+### Dependencies
+
+- Update dependency fast-xml-parser to v5.12.2
+
 ## v1.4.0 - 2026-12-22
 
 ### Added
