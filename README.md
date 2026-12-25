@@ -8,15 +8,16 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
 ## Actions
 
-| Action                                | Description                                                |
-| ------------------------------------- | ---------------------------------------------------------- |
-| [`pre-commit`](pre-commit/)           | Run pre-commit or prek and write a report fragment.        |
-| [`junit-report`](junit-report/)       | Turn JUnit XML test reports into a report fragment.        |
-| [`coverage-report`](coverage-report/) | Turn coverage reports into a report fragment.              |
-| [`sticky-comment`](sticky-comment/)   | Collect report fragments into one PR comment.              |
-| [`changie`](changie/)                 | Roll changie fragments into a release, or read the latest. |
-| [`sticky-pr`](sticky-pr/)             | Commit changes to one branch and open or update its PR.    |
-| [`release`](release/)                 | Tag a release, move the major tag, create the Release.     |
+| Action                                  | Description                                                |
+| --------------------------------------- | ---------------------------------------------------------- |
+| [`pre-commit`](pre-commit/)             | Run pre-commit or prek and write a report fragment.        |
+| [`junit-report`](junit-report/)         | Turn JUnit XML test reports into a report fragment.        |
+| [`coverage-report`](coverage-report/)   | Turn coverage reports into a report fragment.              |
+| [`sticky-comment`](sticky-comment/)     | Collect report fragments into one PR comment.              |
+| [`changie`](changie/)                   | Roll changie fragments into a release, or read the latest. |
+| [`sticky-pr`](sticky-pr/)               | Commit changes to one branch and open or update its PR.    |
+| [`release`](release/)                   | Tag a release, move the major tag, create the Release.     |
+| [`release-comments`](release-comments/) | Comment on the issues a release closes.                    |
 
 The actions pass **fragments** to each other: small JSON files that each
 describe one result (see the format below). Reports and changes go in separate
@@ -363,6 +364,50 @@ so `v1` follows every release:
     notes-file: ${{ steps.latest.outputs.notes-file }}
     move-major: true
 ```
+
+### `release-comments`
+
+| Input                     | Default                   | Description                                     |
+| ------------------------- | ------------------------- | ----------------------------------------------- |
+| `version`                 | required                  | The released tag, `vX.Y.Z`                      |
+| `previous-version`        | highest `vX.Y.Z` below it | The release to compare with                     |
+| `require-changelog-entry` | `true`                    | Only PRs that add a changie fragment count      |
+| `footer`                  | none                      | Text after the comment's sentence               |
+| `key`                     | `release-comments`        | Names the hidden marker                         |
+| `dry-run`                 | `false`                   | Log the comments instead of posting them        |
+| `token`                   | `github.token`            | Needs `issues: write` and `pull-requests: read` |
+
+Output: `issues`, the comma-separated numbers of the issues it commented on.
+
+It lists the PRs merged between `previous-version` and `version`. For each
+one that adds a changie fragment, it asks GitHub which issues the PR closes:
+closing keywords in its description, or issues linked in the sidebar. Each of
+those that's closed and in the same repository gets one comment, such as
+`Released in [v1.5.0](<release URL>) by #32.` A hidden marker keeps a
+rerun from posting it twice. With `require-changelog-entry: false`, PRs
+without an entry count too, so CI and docs changes also get comments.
+
+Run it in a second job after `release`. A workflow on `release: published`
+won't start when the release is created with `github.token`.
+
+```yaml
+comment:
+  needs: release # its outputs: released, version
+  if: ${{ needs.release.outputs.released == 'true' }}
+  runs-on: ubuntu-latest
+  permissions:
+    contents: read
+    issues: write
+    pull-requests: read
+  steps:
+    - uses: actions/checkout@v7
+    - uses: FlavioAmurrioCS/actions/release-comments@v1
+      with:
+        version: ${{ needs.release.outputs.version }}
+```
+
+The idea comes from `comment-release-fixes`, which mise uses, in
+[jdx/workflows](https://github.com/jdx/workflows).
 
 #### Fragments from other jobs
 

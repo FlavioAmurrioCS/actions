@@ -1,0 +1,3 @@
+kind: Added
+body: '`release-comments` action: after a release, comments on each closed issue that its PRs close, linking the release. By default only PRs with a changie entry count, so the comments match the release notes. A hidden marker keeps a rerun from commenting twice.'
+time: 2026-12-25T16:13:00.887178-05:00
