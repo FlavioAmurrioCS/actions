@@ -3,7 +3,7 @@ import { i as XMLParser, n as parseIfNoFiles, r as addAnnotations, t as findFile
 import { readFile } from "node:fs/promises";
 import { basename, dirname, extname, relative } from "node:path";
 import { i as writeFragment, n as fragmentDir } from "./fragment.js";
-import { n as headSha, r as runUrl, t as codeBlock } from "./github-env.js";
+import { i as runUrl, r as headSha, t as codeBlock } from "./github-env.js";
 import { r as plural } from "./render.js";
 // src/actions/junit-report.ts
 const parser = new XMLParser({

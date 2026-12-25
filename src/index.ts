@@ -13,6 +13,7 @@ const registry: Record<string, () => Promise<ActionModule>> = {
   "coverage-report": () => import("./actions/coverage-report.ts"),
   "junit-report": () => import("./actions/junit-report.ts"),
   "pre-commit": () => import("./actions/pre-commit.ts"),
+  "push-to-pr": () => import("./actions/push-to-pr.ts"),
   release: () => import("./actions/release.ts"),
   "release-comments": () => import("./actions/release-comments.ts"),
   "sticky-comment": () => import("./actions/sticky-comment.ts"),

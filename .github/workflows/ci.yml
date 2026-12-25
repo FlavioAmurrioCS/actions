@@ -61,8 +61,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # Runs the release actions on this repo in modes that change nothing, so a broken bundle in
-  # them shows up here instead of at release time. They run from the committed dist/, as
+  # Runs the release actions and push-to-pr on this repo in modes that change nothing, so a broken
+  # bundle in them shows up here instead of at release time. They run from the committed dist/, as
   # other repos use them; build checks that dist/ is current.
   release-actions:
     runs-on: ubuntu-latest
@@ -106,6 +106,17 @@ jobs:
         with:
           version: ${{ steps.tag.outputs.version }}
           dry-run: true
+      # An identical copy of LICENSE: push-to-pr copies it in, finds nothing to commit, and stops
+      # before it pushes. github.sha is the commit this job checked out.
+      - run: mkdir -p "$RUNNER_TEMP/same" && cp LICENSE "$RUNNER_TEMP/same/LICENSE"
+      - id: push-to-pr
+        uses: ./push-to-pr # zizmor: ignore[self-repository]
+        with:
+          from: ${{ runner.temp }}/same
+          paths: LICENSE
+          message: never committed
+          branch: ci/push-to-pr-check
+          expected-sha: ${{ github.sha }}
       - name: Check the outputs
         env:
           LATEST: ${{ steps.latest.outputs.version }}
@@ -113,6 +124,7 @@ jobs:
           BATCH_CHANGED: ${{ steps.batch.outputs.changed }}
           STICKY_CHANGED: ${{ steps.sticky-pr.outputs.changed }}
           RELEASED: ${{ steps.release.outputs.released }}
+          PUSHED: ${{ steps.push-to-pr.outputs.changed }}
         run: |
           status=0
           fail() { echo "::error::$1"; status=1; }
@@ -121,6 +133,7 @@ jobs:
           [[ $BATCH_CHANGED =~ ^(true|false)$ ]] || fail "changie batch didn't set changed"
           [[ $STICKY_CHANGED == false ]] || fail "sticky-pr found changes to commit: '$STICKY_CHANGED'"
           [[ $RELEASED == false ]] || fail "release didn't stop at the existing tag: '$RELEASED'"
+          [[ $PUSHED == false ]] || fail "push-to-pr found changes to push: '$PUSHED'"
           exit "$status"
 
   # Uses this repo's own pre-commit and sticky-comment actions on itself.
