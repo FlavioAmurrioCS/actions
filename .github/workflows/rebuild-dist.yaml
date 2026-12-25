@@ -3,8 +3,8 @@
 # Renovate's hosted app can't run `vp pack`, so an update to a bundled dependency leaves dist/
 # stale and fails CI. This rebuilds dist/ on Renovate's PRs and commits it with a changie entry.
 #
-# The commit is pushed with the workflow token, which doesn't start workflow runs. To run CI on
-# it, so the required `report` check passes, close and reopen the PR.
+# The commit is pushed with the workflow token, so GitHub holds the runs it starts until someone
+# clicks "Approve workflows to run" on the PR. The required `report` check runs then.
 name: rebuild-dist
 
 on:

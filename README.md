@@ -458,9 +458,10 @@ it by hand. All actions share one version.
 
 - **Renovate PRs get a rebuilt `dist/`.** When an update changes `dist/`,
   `rebuild-dist.yaml` runs `vp pack` and pushes a commit with the new
-  `dist/` and a Dependencies entry. The workflow token's push doesn't start
-  CI, so the PR can't merge yet. Close and reopen it to run CI on that
-  commit, then review and merge it.
+  `dist/` and a Dependencies entry. GitHub holds CI for a push made with
+  the workflow token, as for the release PR. Click **Approve workflows to
+  run** on the PR. Once the required `report` check passes, Renovate's
+  auto-merge can merge it.
 
 - **Releases are automated.** When entries reach `main`,
   `prepare-release.yaml` opens or updates a `chore(release): vX.Y.Z` PR with
