@@ -73,31 +73,25 @@ jobs:
     permissions:
       contents: write # push the rebuilt dist/ to the PR branch
     steps:
-      # Keeps the token for the push below; this job ends after it.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.head_ref }}
+          persist-credentials: false
+      # push-to-pr from the PR's base on main. The branch's own dist/ may have been built from the
+      # updated dependencies, so this job doesn't run it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .trusted
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: rebuilt-dist
           path: ${{ runner.temp }}/rebuilt
-      - name: Commit and push
-        env:
-          BRANCH: ${{ github.head_ref }}
-          BUILT_SHA: ${{ github.event.pull_request.head.sha }}
-          REBUILT: ${{ runner.temp }}/rebuilt
-        run: |
-          if [ "$(git rev-parse HEAD)" != "$BUILT_SHA" ]; then
-            echo "::notice::$BRANCH has moved on since rebuild ran. The run for its new commit rebuilds dist/."
-            exit 0
-          fi
-          rm -rf dist
-          cp -R "$REBUILT/dist" dist
-          cp -R "$REBUILT/.changes/unreleased/." .changes/unreleased/
-          git add dist .changes/unreleased
-          # renovate.json lists this author in gitIgnoredAuthors, so Renovate keeps rebasing the branch.
-          git -c core.hooksPath=/dev/null \
-            -c user.name="github-actions[bot]" \
-            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Rebuild dist/"
-          git -c core.hooksPath=/dev/null push origin "HEAD:refs/heads/$BRANCH"
+      - uses: ./.trusted/push-to-pr # zizmor: ignore[self-repository]
+        with:
+          from: ${{ runner.temp }}/rebuilt
+          paths: |
+            dist
+            .changes/unreleased
+          message: Rebuild dist/

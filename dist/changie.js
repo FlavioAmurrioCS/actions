@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { n as stripHeading, t as demoteHeadings } from "./changelog.js";
 import { i as writeFragment, n as fragmentDir, t as CHANGES_DIR } from "./fragment.js";
 import { i as tagExists } from "./git.js";
-import { n as headSha } from "./github-env.js";
+import { r as headSha } from "./github-env.js";
 // src/actions/changie.ts
 const SEMVER = /^v\d+\.\d+\.\d+$/;
 const BUMPS = /* @__PURE__ */ new Set([

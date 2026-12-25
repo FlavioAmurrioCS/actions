@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: push-to-pr
+description: >-
+  Commit regenerated files as github-actions[bot] and push them to a pull request's branch, such as
+  a Renovate PR's. Built for the job that pushes, after a job without write access regenerated them.
+inputs:
+  paths:
+    description: Paths to commit, one per line or comma-separated.
+    required: true
+  from:
+    description: >-
+      Folder that mirrors the repository root, with the regenerated copies of `paths`, such as a
+      downloaded artifact. Each path is replaced by its copy, or deleted when the copy is missing.
+      Empty commits the working tree as it is.
+    required: false
+    default: ""
+  message:
+    description: The commit message.
+    required: true
+  branch:
+    description: Branch to push to. Defaults to the pull request's head branch.
+    required: false
+    default: ""
+  expected-sha:
+    description: >-
+      Commit the files were built from. When the checkout is at another commit, it pushes nothing.
+      Defaults to the pull request's head commit.
+    required: false
+    default: ""
+  token:
+    description: >-
+      Token with `contents: write`. With `github.token`, the runs the push starts wait for
+      "Approve workflows to run" on the pull request.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  changed:
+    description: "`true` when it pushed a commit."
+  sha:
+    description: The pushed commit.
+runs:
+  using: node24
+  main: main.js

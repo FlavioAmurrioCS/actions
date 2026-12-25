@@ -9,6 +9,7 @@ const registry = {
 	"coverage-report": () => import("./coverage-report.js"),
 	"junit-report": () => import("./junit-report.js"),
 	"pre-commit": () => import("./pre-commit.js"),
+	"push-to-pr": () => import("./push-to-pr.js"),
 	release: () => import("./release.js"),
 	"release-comments": () => import("./release-comments.js"),
 	"sticky-comment": () => import("./sticky-comment.js"),

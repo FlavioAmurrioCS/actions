@@ -8,16 +8,17 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
 ## Actions
 
-| Action                                  | Description                                                |
-| --------------------------------------- | ---------------------------------------------------------- |
-| [`pre-commit`](pre-commit/)             | Run pre-commit or prek and write a report fragment.        |
-| [`junit-report`](junit-report/)         | Turn JUnit XML test reports into a report fragment.        |
-| [`coverage-report`](coverage-report/)   | Turn coverage reports into a report fragment.              |
-| [`sticky-comment`](sticky-comment/)     | Collect report fragments into one PR comment.              |
-| [`changie`](changie/)                   | Roll changie fragments into a release, or read the latest. |
-| [`sticky-pr`](sticky-pr/)               | Commit changes to one branch and open or update its PR.    |
-| [`release`](release/)                   | Tag a release, move the major tag, create the Release.     |
-| [`release-comments`](release-comments/) | Comment on the issues a release closes.                    |
+| Action                                  | Description                                                  |
+| --------------------------------------- | ------------------------------------------------------------ |
+| [`pre-commit`](pre-commit/)             | Run pre-commit or prek and write a report fragment.          |
+| [`junit-report`](junit-report/)         | Turn JUnit XML test reports into a report fragment.          |
+| [`coverage-report`](coverage-report/)   | Turn coverage reports into a report fragment.                |
+| [`sticky-comment`](sticky-comment/)     | Collect report fragments into one PR comment.                |
+| [`changie`](changie/)                   | Roll changie fragments into a release, or read the latest.   |
+| [`sticky-pr`](sticky-pr/)               | Commit changes to one branch and open or update its PR.      |
+| [`push-to-pr`](push-to-pr/)             | Push regenerated files to a PR's branch, such as Renovate's. |
+| [`release`](release/)                   | Tag a release, move the major tag, create the Release.       |
+| [`release-comments`](release-comments/) | Comment on the issues a release closes.                      |
 
 The actions pass **fragments** to each other: small JSON files that each
 describe one result (see the format below). Reports and changes go in separate
@@ -339,6 +340,67 @@ Outputs: `changed`, `pr-number` and `pr-url`.
   `github.token` doesn't always start on its own: GitHub may hold the run
   until someone approves it on the run page. Pass a GitHub App token or PAT
   to have CI run as on any other PR.
+
+### `push-to-pr`
+
+| Input          | Default           | Description                          |
+| -------------- | ----------------- | ------------------------------------ |
+| `paths`        | required          | Paths to commit                      |
+| `from`         | none              | Folder mirroring the repository root |
+| `message`      | required          | Commit message                       |
+| `branch`       | the PR's branch   | Branch to push to                    |
+| `expected-sha` | the PR's head SHA | Commit the files were built from     |
+| `token`        | `github.token`    | Needs `contents: write`              |
+
+Outputs: `changed` and `sha`.
+
+It's the second half of finishing a Renovate PR in two jobs. The first job
+regenerates files with a read-only token and uploads them as an artifact.
+The second downloads the artifact into a checkout of the PR's branch, then
+runs this action, which:
+
+1. Stops if the branch isn't at `expected-sha` any more. The run for the
+   newer commit takes over.
+2. Replaces each of `paths` with its copy under `from`. A folder is replaced
+   as a whole, and a path missing from `from` is deleted.
+3. Commits as `github-actions[bot]` with git hooks turned off, then pushes
+   with the token in a header. The checkout can use
+   `persist-credentials: false`.
+
+Add `41898282+github-actions[bot]@users.noreply.github.com` to
+`gitIgnoredAuthors` in `renovate.json`, or Renovate stops rebasing the
+branch after the commit. With `github.token`, the runs that the push starts
+wait for **Approve workflows to run** on the PR.
+
+`from` mirrors the repository root: `dist` is read from `<from>/dist`.
+`upload-artifact` stores paths relative to their deepest common folder, so
+when it uploads only `.config/mise/`, download it to
+`<from>/.config/mise`.
+
+```yaml
+push:
+  needs: lock
+  if: ${{ needs.lock.outputs.changed == 'true' }}
+  runs-on: ubuntu-latest
+  permissions:
+    contents: write
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.head_ref }}
+        persist-credentials: false
+    - uses: actions/download-artifact@v8
+      with:
+        name: mise-lock
+        path: ${{ runner.temp }}/locked/.config/mise
+    - uses: FlavioAmurrioCS/actions/push-to-pr@v1
+      with:
+        from: ${{ runner.temp }}/locked
+        paths: |
+          .config/mise/mise.lock
+          .config/mise/locks
+        message: Update mise.lock
+```
 
 ### `release`
 
