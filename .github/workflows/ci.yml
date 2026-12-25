@@ -69,6 +69,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read # release only reads the tag; it can't write one here
+      issues: read # release-comments reads the comments in its dry run
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,6 +100,12 @@ jobs:
         uses: ./release # zizmor: ignore[self-repository]
         with:
           version: ${{ steps.tag.outputs.version }}
+      # Lists what the newest release would comment on, without posting.
+      - id: release-comments
+        uses: ./release-comments # zizmor: ignore[self-repository]
+        with:
+          version: ${{ steps.tag.outputs.version }}
+          dry-run: true
       - name: Check the outputs
         env:
           LATEST: ${{ steps.latest.outputs.version }}

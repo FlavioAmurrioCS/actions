@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: release-comments
+description: >-
+  Comment on each closed issue that a release's PRs close, with a link to the release. By default only
+  PRs that add a changie entry count.
+inputs:
+  version:
+    description: The released tag, `vX.Y.Z`.
+    required: true
+  previous-version:
+    description: The release to compare with. Defaults to the highest `vX.Y.Z` tag below `version`.
+    required: false
+    default: ""
+  require-changelog-entry:
+    description: >-
+      Comment only for PRs that add a fragment to changie's unreleased folder, read from `.changie.yaml`.
+      The comments then match the release notes.
+    required: false
+    default: "true"
+  footer:
+    description: Text added after the comment's sentence, such as how to update.
+    required: false
+    default: ""
+  key:
+    description: Names the hidden marker that keeps a rerun from commenting twice.
+    required: false
+    default: release-comments
+  dry-run:
+    description: Log the comments instead of posting them.
+    required: false
+    default: "false"
+  token:
+    description: "Token with `issues: write` and `pull-requests: read`."
+    required: false
+    default: ${{ github.token }}
+outputs:
+  issues:
+    description: Comma-separated numbers of the issues commented on, or that a dry run would comment on.
+runs:
+  using: node24
+  main: main.js

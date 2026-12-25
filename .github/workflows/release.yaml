@@ -23,6 +23,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # create the tags and the GitHub Release
+    outputs:
+      released: ${{ steps.release.outputs.released }}
+      version: ${{ steps.latest.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,10 +38,30 @@ jobs:
         with:
           command: latest
       # Does nothing when the version is already tagged.
-      - if: ${{ steps.latest.outputs.version != '' }}
+      - id: release
+        if: ${{ steps.latest.outputs.version != '' }}
         uses: ./release # zizmor: ignore[self-repository]
         with:
           version: ${{ steps.latest.outputs.version }}
           notes-file: ${{ steps.latest.outputs.notes-file }}
           # Users pin these actions as @v1, so v1 follows every release.
           move-major: true
+
+  # A separate workflow on `release: published` wouldn't run: the release is created with the
+  # workflow token, and GitHub doesn't start runs for that event.
+  comment:
+    needs: release
+    if: ${{ needs.release.outputs.released == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # comment on the issues the release closes
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./release-comments # zizmor: ignore[self-repository]
+        with:
+          version: ${{ needs.release.outputs.version }}
