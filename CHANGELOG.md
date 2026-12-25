@@ -1,5 +1,11 @@
 # actions Change Log
 
+## v1.6.0 - 2026-12-25
+
+### Added
+
+- `push-to-pr` action: commits regenerated files as github-actions[bot] and pushes them to a pull request's branch, such as a Renovate PR's. It copies the files from a downloaded artifact, stops when the branch moved on, turns git hooks off, and passes the token in a header, so the checkout needs no stored credentials.
+
 ## v1.5.0 - 2026-12-25
 
 ### Added
