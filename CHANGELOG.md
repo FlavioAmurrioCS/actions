@@ -1,5 +1,11 @@
 # actions Change Log
 
+## v1.8.0 - 2026-12-26
+
+### Added
+
+- `sticky-comment`: `state: pending` posts a notice in the PR comment that a run is in progress, above the old results, and the report replaces it. `state: cancelled` changes that notice when the run is cancelled. The comment now records the run that last wrote to it, so an older run no longer overwrites a newer one of the same workflow.
+
 ## v1.7.0 - 2026-12-26
 
 ### Added
