@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 export type Status = "success" | "failure" | "skipped" | "neutral";
 
@@ -81,7 +81,15 @@ export function parseFragment(text: string, source = "fragment"): Fragment {
   return data as Fragment;
 }
 
-/** Reads every `*.json` fragment in `dir` (recursively, to allow merged artifacts). */
+/** Deepest path first, then by name. */
+function byDepth(a: string, b: string): number {
+  return b.split(sep).length - a.split(sep).length || (a < b ? -1 : 1);
+}
+
+/**
+ * Reads every `*.json` fragment in `dir` (recursively, to allow merged artifacts). For the same id,
+ * a file nearer the top wins, so `writeFragment` to `dir` replaces one from an artifact's folder.
+ */
 export async function readFragments(dir: string): Promise<Fragment[]> {
   let entries: string[];
   try {
@@ -91,7 +99,7 @@ export async function readFragments(dir: string): Promise<Fragment[]> {
     throw error;
   }
   const byId = new Map<string, Fragment>();
-  for (const entry of entries.filter((e) => e.endsWith(".json")).sort()) {
+  for (const entry of entries.filter((e) => e.endsWith(".json")).sort(byDepth)) {
     const file = join(dir, entry);
     const fragment = parseFragment(await readFile(file, "utf8"), file);
     byId.set(fragment.id, fragment);

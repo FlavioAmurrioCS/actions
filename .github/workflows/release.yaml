@@ -11,6 +11,12 @@ on:
     paths:
       - .changes/v*.md
   workflow_dispatch:
+    inputs:
+      publish-npm:
+        description: Publish the latest release to npm, when an earlier run tagged it but didn't publish it.
+        required: false
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -50,10 +56,11 @@ jobs:
 
   # Publishes the committed dist/, which CI checked on the release PR, so nothing is installed or
   # built here. npm trusts this workflow file by name (trusted publishing), so there is no token.
-  # When it fails, "Re-run failed jobs" publishes again without touching the tag.
+  # When it fails, "Re-run failed jobs" publishes again without touching the tag. When the release job
+  # failed after it created the tag, a re-run skips this job: run the workflow with publish-npm.
   npm:
     needs: release
-    if: ${{ needs.release.outputs.released == 'true' }}
+    if: ${{ needs.release.outputs.released == 'true' || inputs.publish-npm }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -62,6 +69,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The release's tag: with publish-npm, main can be ahead of it.
+          ref: refs/tags/${{ needs.release.outputs.version }}
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:

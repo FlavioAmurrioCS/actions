@@ -772,7 +772,9 @@ it by hand. All actions share one version.
 - **npm gets every release.** `release.yaml` then publishes the same version
   as `@flavioamurriocs/actions`, with npm's trusted publishing instead of a
   token. The version in `package.json` isn't used. If only that job fails, use
-  **Re-run failed jobs**.
+  **Re-run failed jobs**. If the release job fails after it creates the tag, a
+  re-run skips npm. Publish the tagged version with
+  `gh workflow run release.yaml -f publish-npm=true`.
 
 - **The first release is v1.0.0.** `prepare-release.yaml` passes
   `initial-version: v1.0.0`, since changie's `auto` would start at v0.1.0.

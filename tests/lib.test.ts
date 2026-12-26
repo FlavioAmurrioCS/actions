@@ -46,6 +46,21 @@ describe("npm package API", () => {
     expect(lib.renderSection(changed!)).toContain("### :x: Team A: Tests");
   });
 
+  it("changes a fragment that came from another job's artifact", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "lib-"));
+    // download-artifact puts each artifact in a folder of its own name, which sorts after "coverage".
+    await lib.writeFragment(join(dir, "pr-report-tests"), {
+      version: 1,
+      id: "coverage",
+      title: "Coverage",
+      status: "success",
+    });
+    for (const fragment of await lib.readFragments(dir)) {
+      await lib.writeFragment(dir, { ...fragment, title: "Changed" });
+    }
+    expect((await lib.readFragments(dir)).map((f) => f.title)).toEqual(["Changed"]);
+  });
+
   it("uses the default folder without an input", () => {
     expect(lib.fragmentDir()).toBe(lib.fragmentDir(""));
     expect(lib.fragmentDir("custom")).toBe("custom");

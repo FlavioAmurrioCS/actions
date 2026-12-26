@@ -43,7 +43,10 @@ export declare const CHANGES_DIR = "pr-changes";
 export declare function fragmentDir(input?: string, name?: string): string;
 export declare function writeFragment(dir: string, fragment: Fragment): Promise<string>;
 export declare function parseFragment(text: string, source?: string): Fragment;
-/** Reads every `*.json` fragment in `dir` (recursively, to allow merged artifacts). */
+/**
+ * Reads every `*.json` fragment in `dir` (recursively, to allow merged artifacts). For the same id,
+ * a file nearer the top wins, so `writeFragment` to `dir` replaces one from an artifact's folder.
+ */
 export declare function readFragments(dir: string): Promise<Fragment[]>;
 /** The commit the results describe: a PR's head, otherwise the pushed commit. */
 export declare function headSha(): string | undefined;
