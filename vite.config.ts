@@ -42,6 +42,7 @@ export default defineConfig({
       ".config/mise/locks/**",
       "**/*.toml",
       ".changes/**",
+      ".copier-answers.yml",
       "CHANGELOG.md",
     ],
   },
