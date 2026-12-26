@@ -1,3 +1,0 @@
-kind: Added
-body: 'The npm package is also a typed library: `writeFragment`, `readFragments` and a few helpers let your own code add sections to the PR comment or change those of other actions.'
-time: 2026-12-26T00:55:27.5486-05:00

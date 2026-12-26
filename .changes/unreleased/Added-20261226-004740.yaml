@@ -1,3 +1,0 @@
-kind: Added
-body: The actions are on npm as `@flavioamurriocs/actions`. A repository that can't use external actions can bundle them into its own `dist/`, with `run` from `@flavioamurriocs/actions/run` and its own `action.yml` files.
-time: 2026-12-26T00:47:40.651551-05:00
