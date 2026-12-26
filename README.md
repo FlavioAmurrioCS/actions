@@ -622,6 +622,93 @@ the items, "N checks" by default. `detailsOpen` shows the details expanded,
 which the `changie` action uses for release notes. See
 `src/lib/fragment.ts`.
 
+## Use from npm
+
+Some organizations don't allow workflows to use external actions. The same
+actions are on npm as `@flavioamurriocs/actions`, with the same versions, so
+your own actions repository can depend on them.
+
+A runner doesn't install `node_modules` for an action, so bundle the package
+into your repository's own `dist/`. You write the `action.yml` of each action
+you want to offer. Workflows then use `<org>/actions/junit-report@<ref>`.
+
+Add `@flavioamurriocs/actions` to `devDependencies`. `src/index.ts` is one
+line:
+
+```ts
+export { run } from "@flavioamurriocs/actions/run";
+```
+
+Build it into `dist/` with every dependency included, as `vite.config.ts`
+does here, and commit `dist/`. Each action you want is a folder with an
+`action.yml` and this `main.js`:
+
+```js
+import { run } from "../dist/index.js";
+
+await run("junit-report");
+```
+
+- **Start from the package's `action.yml`**, in
+  `node_modules/@flavioamurriocs/actions/<name>/`. Keep every input with a
+  default there, such as `token` or a `true` or `false` input. The code
+  relies on those defaults.
+- **Compare it again on each update.** A new input does nothing until your
+  `action.yml` lists it, and a major version can remove one.
+- `actionNames` lists the names that `run` accepts.
+- **Runners** must support `node24` actions.
+
+### Create fragments from your own code
+
+The package is also a small typed library for [fragments](#fragment-format).
+Use it in your own actions or scripts to add a section to the PR comment:
+
+```ts
+import { fragmentDir, headSha, runUrl, writeFragment } from "@flavioamurriocs/actions";
+
+await writeFragment(fragmentDir(), {
+  version: 1,
+  id: "licenses",
+  title: "Licenses",
+  status: "failure",
+  sha: headSha(),
+  summary: "1 package has an unapproved license",
+  items: [{ name: "left-pad", status: "failure", note: "WTFPL" }],
+  runUrl: runUrl(),
+});
+```
+
+Run it before `sticky-comment` in the same job. To customize a section from
+another action, change its fragment in a step between that action and
+`sticky-comment`:
+
+```ts
+import { fragmentDir, readFragments, writeFragment } from "@flavioamurriocs/actions";
+
+const dir = fragmentDir();
+for (const fragment of await readFragments(dir)) {
+  if (fragment.id !== "coverage") continue;
+  await writeFragment(dir, { ...fragment, title: "Coverage (team A)", order: 1 });
+}
+```
+
+| Export                               | Description                                               |
+| ------------------------------------ | --------------------------------------------------------- |
+| `writeFragment(dir, fragment)`       | Write a fragment and return its path                      |
+| `readFragments(dir)`                 | Read every fragment in a folder                           |
+| `parseFragment(text)`                | Parse and check one fragment's JSON                       |
+| `fragmentDir(input?, name?)`         | `input`, or the default folder when it's empty            |
+| `REPORT_DIR`, `CHANGES_DIR`          | Folder names for `sticky-comment` and `sticky-pr`         |
+| `headSha()`, `runUrl()`              | The commit and the run's link, from the job's environment |
+| `codeBlock(text, lang?)`             | A fenced code block that's safe for any text              |
+| `renderSection(fragment)`            | The section's markdown, such as for a preview             |
+| `Fragment`, `FragmentItem`, `Status` | Types                                                     |
+
+For a `sticky-pr` description, use `fragmentDir("", CHANGES_DIR)`. The library
+has no dependencies to install. An action still runs without `node_modules`,
+so bundle the library into your action, as this repository does. Only these
+exports and `/run` are public. The other files in `dist/` can change in any release.
+
 ## How it works
 
 - `src/actions/<name>.ts` contains each action's code and exports `pre`, `main`
@@ -681,6 +768,11 @@ it by hand. All actions share one version.
   the merge commit, move `v1`, and create the GitHub Release with the
   changelog notes. To pick the version, run the workflow by hand:
   `gh workflow run prepare-release.yaml -f version=minor`.
+
+- **npm gets every release.** `release.yaml` then publishes the same version
+  as `@flavioamurriocs/actions`, with npm's trusted publishing instead of a
+  token. The version in `package.json` isn't used. If only that job fails, use
+  **Re-run failed jobs**.
 
 - **The first release is v1.0.0.** `prepare-release.yaml` passes
   `initial-version: v1.0.0`, since changie's `auto` would start at v0.1.0.

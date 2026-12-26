@@ -1,6 +1,6 @@
 import { a as info, i as getInput, l as setOutput, s as notice } from "./core.js";
 import { n as getOctokit, t as context } from "./github.js";
-import { n as fragmentDir, r as readFragments, t as CHANGES_DIR } from "./fragment.js";
+import { a as readFragments, r as fragmentDir, t as CHANGES_DIR } from "./fragment.js";
 import { n as authConfig, r as git, t as BOT_IDENTITY } from "./git.js";
 import { t as buildComment } from "./render.js";
 // src/actions/sticky-pr.ts

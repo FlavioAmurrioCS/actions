@@ -49,7 +49,8 @@ export function defaultFragmentDir(name = REPORT_DIR): string {
   return join(process.env.RUNNER_TEMP || tmpdir(), name);
 }
 
-export function fragmentDir(input: string, name = REPORT_DIR): string {
+/** `input` when set, such as an action's `fragment-dir` input, otherwise the default directory. */
+export function fragmentDir(input = "", name = REPORT_DIR): string {
   return input.trim() || defaultFragmentDir(name);
 }
 

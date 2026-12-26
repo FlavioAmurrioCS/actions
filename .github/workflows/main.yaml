@@ -63,6 +63,26 @@ jobs:
             git diff --stat dist/
             exit 1
           fi
+      # Check that the npm package has every action, and run one from it.
+      - name: Pack the npm package
+        run: |
+          mkdir .packed
+          pnpm pack --out "$RUNNER_TEMP/package.tgz"
+          tar -xzf "$RUNNER_TEMP/package.tgz" -C .packed
+          status=0
+          for file in */action.yml */main.js dist/*; do
+            if ! cmp "$file" ".packed/package/$file"; then
+              echo "::error::$file is missing from the npm package or differs. Check files in package.json."
+              status=1
+            fi
+          done
+          exit "$status"
+      - uses: ./.packed/package/junit-report # zizmor: ignore[self-repository]
+        with:
+          files: junit.xml
+          if-no-files: error
+          annotate: false
+          fragment-dir: ${{ runner.temp }}/packed-fragments
       # Test results and coverage go into the report job's comment: write the fragments here and
       # hand them over as an artifact.
       - if: ${{ !cancelled() }}

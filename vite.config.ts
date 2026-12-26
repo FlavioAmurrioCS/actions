@@ -2,13 +2,14 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   pack: {
-    entry: ["src/index.ts"],
+    entry: ["src/index.ts", "src/lib.ts"],
     format: "esm",
     platform: "node",
     target: "node24",
     // Emit `.js` (package is `"type": "module"`), so shims import `../dist/index.js`.
     fixedExtension: false,
-    dts: false,
+    // Types for the npm package's public API only.
+    dts: { entry: ["src/index.ts", "src/lib.ts"] },
     clean: true,
     // dist/ is committed: stable chunk names keep diffs readable.
     outputOptions: { chunkFileNames: "[name].js" },

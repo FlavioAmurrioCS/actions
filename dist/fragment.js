@@ -16,7 +16,8 @@ const CHANGES_DIR = "pr-changes";
 function defaultFragmentDir(name = REPORT_DIR) {
 	return join(process.env.RUNNER_TEMP || tmpdir(), name);
 }
-function fragmentDir(input, name = REPORT_DIR) {
+/** `input` when set, such as an action's `fragment-dir` input, otherwise the default directory. */
+function fragmentDir(input = "", name = REPORT_DIR) {
 	return input.trim() || defaultFragmentDir(name);
 }
 /** File-name safe form of a fragment id. */
@@ -56,4 +57,4 @@ async function readFragments(dir) {
 	}
 	return [...byId.values()];
 }
-export { writeFragment as i, fragmentDir as n, readFragments as r, CHANGES_DIR as t };
+export { readFragments as a, parseFragment as i, REPORT_DIR as n, writeFragment as o, fragmentDir as r, CHANGES_DIR as t };

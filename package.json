@@ -1,14 +1,30 @@
 {
-  "name": "actions",
+  "name": "@flavioamurriocs/actions",
   "version": "1.0.0",
-  "private": true,
   "description": "Small reusable GitHub Actions written in TypeScript.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/FlavioAmurrioCS/actions.git"
   },
+  "files": [
+    "dist",
+    "*/action.yml",
+    "*/main.js",
+    "CHANGELOG.md"
+  ],
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/lib.d.ts",
+      "default": "./dist/lib.js"
+    },
+    "./run": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "build": "vp pack",
     "dev": "vp pack --watch",
@@ -16,18 +32,16 @@
     "test:ci": "vp test --coverage --reporter=default --reporter=junit --outputFile.junit=junit.xml",
     "check": "vp check"
   },
-  "dependencies": {
+  "devDependencies": {
     "@actions/cache": "^6.3.0",
     "@actions/core": "^3.0.1",
     "@actions/exec": "^3.0.0",
     "@actions/github": "^9.1.1",
     "@actions/glob": "^0.7.0",
     "@actions/io": "^3.0.2",
-    "fast-xml-parser": "^5.12.1"
-  },
-  "devDependencies": {
     "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "5.1.2",
+    "fast-xml-parser": "^5.12.1",
     "typescript": "^7.0.2",
     "vite-plus": "catalog:"
   },

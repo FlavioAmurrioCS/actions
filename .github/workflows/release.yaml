@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
 ---
 # Tags main when a release PR from prepare-release.yaml merges, moves the
-# major tag so `@vX` users get it, and creates the GitHub Release.
+# major tag so `@vX` users get it, creates the GitHub Release, and publishes
+# the same version to npm.
 name: release
 
 on:
@@ -46,6 +47,40 @@ jobs:
           notes-file: ${{ steps.latest.outputs.notes-file }}
           # Users pin these actions as @v1, so v1 follows every release.
           move-major: true
+
+  # Publishes the committed dist/, which CI checked on the release PR, so nothing is installed or
+  # built here. npm trusts this workflow file by name (trusted publishing), so there is no token.
+  # When it fails, "Re-run failed jobs" publishes again without touching the tag.
+  npm:
+    needs: release
+    if: ${{ needs.release.outputs.released == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # trusted publishing to npm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: node pnpm
+          cache: false # a poisoned cache entry could end up in the published package
+      - name: Pack
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          jq --arg version "${VERSION#v}" '.version = $version' package.json > "$RUNNER_TEMP/package.json"
+          mv "$RUNNER_TEMP/package.json" package.json
+          pnpm pack --out "$RUNNER_TEMP/npm/package.tgz"
+      # From outside the repository: devEngines in package.json makes npm refuse to run in it. mise's
+      # versions apply only inside it, so put its node and npm on PATH first.
+      - name: Publish
+        run: |
+          PATH="$(dirname "$(mise which node)"):$PATH"
+          cd "$RUNNER_TEMP/npm"
+          npm publish ./package.tgz --access public
 
   # A separate workflow on `release: published` wouldn't run: the release is created with the
   # workflow token, and GitHub doesn't start runs for that event.
