@@ -9,6 +9,8 @@ const EMOJI = {
 };
 const SECTION_START = /^<!-- pr-report:section id=(\S+) sha=(\S*) -->$/;
 const SECTION_END = "<!-- /pr-report:section -->";
+const RUN_START = /^<!-- pr-report:run workflow=(\S+) id=(\d+) attempt=(\d+) state=(pending|cancelled|empty|complete) -->$/;
+const RUN_END = "<!-- /pr-report:run -->";
 const STALE_START = "<!-- pr-report:stale -->";
 const STALE_END = "<!-- /pr-report:stale -->";
 function commentMarker(key) {
@@ -85,6 +87,68 @@ function wrapSection(section, headSha) {
 		SECTION_END
 	].join("\n");
 }
+/** Negative when `a` is older than `b`, zero for the same attempt of the same run. */
+function compareRuns(a, b) {
+	return a.id - b.id || a.attempt - b.attempt;
+}
+/**
+* The last run of each workflow that wrote to the comment. Comments from v1.7.0 and older have
+* none. Records come before the sections, so a report's own text is never read as one.
+*/
+function parseRuns(body) {
+	const runs = [];
+	let current;
+	for (const line of body.split("\n")) {
+		if (SECTION_START.test(line)) break;
+		const start = line.match(RUN_START);
+		if (start) {
+			const [, workflow, id, attempt, state] = start;
+			current = {
+				run: {
+					workflow: decodeURIComponent(workflow),
+					id: Number(id),
+					attempt: Number(attempt),
+					state
+				},
+				lines: []
+			};
+		} else if (line === RUN_END && current) {
+			runs.push({
+				...current.run,
+				notice: current.lines.join("\n")
+			});
+			current = void 0;
+		} else if (current) current.lines.push(line);
+	}
+	return runs;
+}
+function wrapRun(run) {
+	return [
+		`<!-- pr-report:run workflow=${encodeURIComponent(run.workflow)} id=${run.id} attempt=${run.attempt} state=${run.state} -->`,
+		...run.notice ? [run.notice] : [],
+		RUN_END
+	].join("\n");
+}
+const NOTICE_TITLE = {
+	pending: ":hourglass_flowing_sand: **Checks are running**",
+	cancelled: ":no_entry_sign: **Checks were cancelled**",
+	empty: ":information_source: **Nothing to report**"
+};
+/** The quote above the sections that says how the run is going. */
+function renderNotice(state, kept, headSha, runUrl) {
+	if (state === "complete") return "";
+	const title = NOTICE_TITLE[state] + (headSha ? ` for \`${shortSha(headSha)}\`` : "");
+	const lines = [runUrl ? `${title} · [View run](${runUrl})` : title];
+	if (kept.length) {
+		const shas = new Set(kept.map((s) => s.sha));
+		const [sha] = shas;
+		let from = "earlier runs";
+		if (shas.size === 1) from = sha && sha !== headSha ? `\`${shortSha(sha)}\`` : "an earlier run";
+		const replaced = state === "pending" ? " and will be replaced" : "";
+		lines.push(`The results below are from ${from}${replaced}.`);
+	} else if (state === "pending") lines.push("The report will appear here when they finish.");
+	return lines.map((line) => `> ${line}`).join("\n");
+}
 /** Sections with an `order` come first, lowest first; the rest follow by id. */
 function byOrder(a, b) {
 	const rank = (f) => f.order ?? 1e400;
@@ -97,11 +161,20 @@ function renderSummary(fragments) {
 /**
 * Full comment body. Existing sections keep their place and are replaced by a
 * fragment with the same id; new sections are appended in `byOrder` order.
+* Records of other workflows' runs are kept too.
 */
 function buildComment(options) {
-	const { key, fragments, existingBody, headSha, maxLength = MAX_COMMENT_LENGTH } = options;
+	const { key, fragments, existingBody, headSha, run, maxLength = MAX_COMMENT_LENGTH } = options;
 	const incoming = new Map([...fragments].sort(byOrder).map((f) => [f.id, f]));
 	const kept = existingBody ? parseSections(existingBody) : [];
+	const runs = new Map((existingBody ? parseRuns(existingBody) : []).map((r) => [r.workflow, r]));
+	if (run) {
+		const notice = renderNotice(run.state, kept, headSha, options.runUrl);
+		runs.set(run.workflow, {
+			...run,
+			notice
+		});
+	}
 	const render = (maxDetails) => {
 		const toSection = (f) => ({
 			id: f.id,
@@ -114,7 +187,11 @@ function buildComment(options) {
 		});
 		const keptIds = new Set(kept.map((s) => s.id));
 		for (const f of incoming.values()) if (!keptIds.has(f.id)) sections.push(toSection(f));
-		return [commentMarker(key), ...sections.map((s) => wrapSection(s, headSha))].join("\n\n");
+		return [
+			commentMarker(key),
+			...[...runs.values()].map(wrapRun),
+			...sections.map((s) => wrapSection(s, headSha))
+		].join("\n\n");
 	};
 	const longest = Math.max(0, ...fragments.map((f) => f.details?.length ?? 0));
 	let body = render(1e400);
@@ -125,4 +202,4 @@ function buildComment(options) {
 	}
 	return body.length > maxLength ? truncateMarkdown(body, maxLength - 200) : body;
 }
-export { renderSummary as i, commentMarker as n, plural as r, buildComment as t };
+export { plural as a, parseRuns as i, commentMarker as n, renderSummary as o, compareRuns as r, buildComment as t };

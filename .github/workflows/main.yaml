@@ -15,6 +15,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Says in the PR comment that this run is in progress, until report replaces that with the results.
+  # Nothing here can fail the PR: report ignores this job's result.
+  pending:
+    if: ${{ github.event_name == 'pull_request' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # sticky-comment edits one PR comment in place
+    steps:
+      # sticky-comment from the PR's base on main, as in rebuild-dist.yaml: this job has a write
+      # token, so it doesn't run the PR's own dist/.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .trusted
+          persist-credentials: false
+      - uses: ./.trusted/sticky-comment # zizmor: ignore[self-repository]
+        with:
+          state: pending
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -167,8 +189,9 @@ jobs:
   # Uses this repo's own pre-commit and sticky-comment actions on itself.
   report:
     # Waits for build's test results and the other jobs, and still reports when a job failed.
-    # Its last step is the check main requires.
-    needs: [build, release-actions, python-dist-check]
+    # Its last step is the check main requires. It also waits for pending, so the notice can't be
+    # posted after the results.
+    needs: [pending, build, release-actions, python-dist-check]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -188,16 +211,40 @@ jobs:
       # Vale styles are gitignored, so a fresh checkout needs them.
       - run: vale sync
       - uses: ./pre-commit # zizmor: ignore[self-repository]
-      - if: ${{ always() }}
+      # Not when cancelled: the cancelled job changes the notice then.
+      - if: ${{ !cancelled() }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: pr-report-*
           path: ${{ runner.temp }}/pr-report
-      - if: ${{ always() }}
+      - if: ${{ !cancelled() }}
         uses: ./sticky-comment # zizmor: ignore[self-repository]
       # The pre-commit step fails this job by itself, but build's result has to be checked here.
+      # pending only posts a notice, and is skipped on main, so its result doesn't count.
       - name: Every job passed
         if: ${{ !cancelled() }}
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
+        run: jq -e 'del(.pending) | all(.[]; .result == "success")' <<< "$NEEDS"
+
+  # Changes the notice when the run is cancelled, or when report times out. report doesn't start in
+  # a cancelled run, so this has to be a job of its own. After a newer push, the concurrency group
+  # holds the new run until this job is done, so the new run's notice comes last.
+  cancelled:
+    needs: report
+    if: ${{ github.event_name == 'pull_request' && (cancelled() || needs.report.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # sticky-comment edits one PR comment in place
+    steps:
+      # From the PR's base, as in pending.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .trusted
+          persist-credentials: false
+      - uses: ./.trusted/sticky-comment # zizmor: ignore[self-repository]
+        with:
+          state: cancelled

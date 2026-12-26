@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { writeFragment } from "../src/lib/fragment.ts";
-import { buildComment, commentMarker } from "../src/lib/render.ts";
+import { buildComment, commentMarker, parseRuns, type Run } from "../src/lib/render.ts";
 
 const inputs = new Map<string, string>();
 const summary = { addRaw: vi.fn(), write: vi.fn() };
@@ -13,6 +13,7 @@ vi.mock("@actions/core", () => ({
   getInput: vi.fn((name: string) => inputs.get(name) ?? ""),
   info: vi.fn(),
   notice: vi.fn(),
+  warning: vi.fn(),
   setOutput: vi.fn(),
   setFailed: vi.fn(),
   summary,
@@ -23,7 +24,9 @@ const octokit = {
   rest: {
     issues: {
       listComments: Symbol("listComments"),
-      createComment: vi.fn(async () => ({ data: { id: 1, html_url: "https://x/1" } })),
+      createComment: vi.fn(async (_params: { body: string }) => ({
+        data: { id: 1, html_url: "https://x/1" },
+      })),
       updateComment: vi.fn(async (_params: { comment_id: number; body: string }) => ({
         data: { id: 7, html_url: "https://x/7" },
       })),
@@ -34,6 +37,9 @@ const octokit = {
 const context = {
   repo: { owner: "o", repo: "r" },
   sha: "merge-sha",
+  workflow: "CI",
+  runId: 100,
+  runAttempt: 1,
   payload: {} as Record<string, unknown>,
 };
 
@@ -61,6 +67,7 @@ beforeEach(async () => {
     sha: "head-sha",
   });
   context.payload = { pull_request: pr() };
+  context.runAttempt = 1;
   octokit.paginate.mockResolvedValue([]);
 });
 
@@ -120,5 +127,173 @@ describe("sticky-comment", () => {
     await main();
     expect(summary.write).not.toHaveBeenCalled();
     expect(core.notice).toHaveBeenCalledWith(expect.stringContaining("No report fragments"));
+  });
+});
+
+describe("state", () => {
+  const { createComment, updateComment } = octokit.rest.issues;
+  const run = (overrides: Partial<Run> = {}): Run => ({
+    workflow: "CI",
+    id: 100,
+    attempt: 1,
+    state: "pending",
+    ...overrides,
+  });
+  /** The PR's comment, last written by `last`, with a section from an older commit. */
+  const existing = (last?: Run) => {
+    const body = buildComment({
+      key: "pr-report",
+      headSha: "old-sha",
+      fragments: [{ version: 1, id: "tests", title: "tests", status: "failure", sha: "old-sha" }],
+      run: last,
+    });
+    octokit.paginate.mockResolvedValue([{ id: 7, body }]);
+  };
+  const noFragments = () => inputs.set("fragment-dir", join(tmpdir(), "no-fragments-here"));
+  const updated = () => updateComment.mock.calls[0]![0].body;
+  const expectUntouched = () => {
+    expect(createComment).not.toHaveBeenCalled();
+    expect(updateComment).not.toHaveBeenCalled();
+  };
+
+  it("rejects an unknown state", async () => {
+    inputs.set("state", "running");
+    await expect(main()).rejects.toThrow('Invalid state "running"');
+  });
+
+  describe("pending", () => {
+    beforeEach(() => void inputs.set("state", "pending"));
+
+    it("creates a placeholder, without the fragments or a job summary", async () => {
+      await main();
+      const { body } = createComment.mock.calls[0]![0];
+      expect(body).toContain("Checks are running");
+      expect(body).not.toContain("pre-commit");
+      expect(summary.write).not.toHaveBeenCalled();
+      expect(core.setOutput).toHaveBeenCalledWith("comment-id", "1");
+    });
+
+    it.each([
+      ["a comment from v1.7.0", undefined],
+      ["an older run", run({ id: 99, attempt: 4, state: "complete" })],
+      ["an older attempt", run({ id: 100, attempt: 1, state: "cancelled" })],
+      ["another workflow's newer run", run({ workflow: "Docs", id: 500 })],
+    ])("puts the notice above the results of %s", async (_name, last) => {
+      context.runAttempt = 2;
+      existing(last);
+      await main();
+      expect(updated()).toContain("Checks are running");
+      expect(updated()).toContain(":x: tests");
+      expect(parseRuns(updated())).toContainEqual(expect.objectContaining(run({ attempt: 2 })));
+    });
+
+    it.each([
+      ["a newer run", run({ id: 101 })],
+      ["a newer attempt", run({ attempt: 2 })],
+      ["this attempt's results", run({ state: "complete" })],
+    ])("leaves %s alone", async (_name, last) => {
+      existing(last);
+      await main();
+      expectUntouched();
+    });
+
+    it.each([
+      ["outside pull requests", {}],
+      ["for fork PRs", { pull_request: pr("someone/fork") }],
+    ])("does nothing %s", async (_name, payload) => {
+      context.payload = payload;
+      await main();
+      expect(octokit.paginate).not.toHaveBeenCalled();
+    });
+
+    it("only warns when posting fails", async () => {
+      createComment.mockRejectedValueOnce(new Error("Resource not accessible"));
+      await main();
+      expect(core.warning).toHaveBeenCalledWith(expect.stringContaining("not accessible"));
+    });
+  });
+
+  describe("cancelled", () => {
+    beforeEach(() => void inputs.set("state", "cancelled"));
+
+    it("changes this run's notice and keeps the old results", async () => {
+      existing(run());
+      await main();
+      expect(updated()).toContain("Checks were cancelled");
+      expect(updated()).not.toContain("Checks are running");
+      expect(updated()).toContain(":x: tests");
+    });
+
+    it.each([
+      ["a newer run's notice", run({ id: 101 })],
+      ["a newer attempt's notice", run({ attempt: 2 })],
+      ["an older run's notice", run({ id: 99 })],
+      ["this run's results", run({ state: "complete" })],
+      ["a comment from v1.7.0", undefined],
+    ])("leaves %s alone", async (_name, last) => {
+      existing(last);
+      await main();
+      expectUntouched();
+    });
+
+    it("doesn't create a comment", async () => {
+      await main();
+      expectUntouched();
+    });
+  });
+
+  describe("complete", () => {
+    it.each([run(), run({ id: 99 }), run({ state: "cancelled" })])(
+      "replaces the notice of run $id ($state) with the results",
+      async (last) => {
+        existing(last);
+        await main();
+        expect(updated()).not.toMatch(/Checks (are|were)/);
+        expect(updated()).toContain(":white_check_mark: pre-commit");
+      },
+    );
+
+    it.each([run({ id: 101 }), run({ attempt: 2, state: "complete" })])(
+      "leaves newer run $id attempt $attempt alone, but writes the summary",
+      async (last) => {
+        existing(last);
+        await main();
+        expectUntouched();
+        expect(summary.write).toHaveBeenCalled();
+      },
+    );
+
+    it("fails when the report can't be posted", async () => {
+      octokit.paginate.mockRejectedValueOnce(new Error("Resource not accessible"));
+      await expect(main()).rejects.toThrow("not accessible");
+    });
+
+    it("without fragments, replaces the notice of this run", async () => {
+      noFragments();
+      existing(run());
+      await main();
+      expect(updated()).toContain("Nothing to report");
+      expect(updated()).not.toContain("Checks are running");
+    });
+
+    it.each([
+      ["a newer run's notice", run({ id: 101 })],
+      ["results without a notice", run({ id: 99, state: "complete" })],
+      ["a comment from v1.7.0", undefined],
+    ])("without fragments, leaves %s alone", async (_name, last) => {
+      noFragments();
+      existing(last);
+      await main();
+      expectUntouched();
+    });
+
+    it("without fragments, creates nothing and only warns when the API fails", async () => {
+      noFragments();
+      await main();
+      expectUntouched();
+      octokit.paginate.mockRejectedValueOnce(new Error("Resource not accessible"));
+      await main();
+      expect(core.warning).toHaveBeenCalledWith(expect.stringContaining("not accessible"));
+    });
   });
 });
