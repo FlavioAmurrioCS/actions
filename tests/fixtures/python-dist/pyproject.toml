@@ -1,0 +1,13 @@
+# A tiny package for CI's python-dist-check job. The version has the leading zeros of a
+# vYYYY.MM.DD tag, which Python's version normalization drops.
+[project]
+name = "dist-check-fixture"
+version = "2026.01.05"
+requires-python = ">=3.9"
+
+[project.scripts]
+dist-check-fixture = "dist_check_fixture:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"

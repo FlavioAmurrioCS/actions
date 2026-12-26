@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: python-dist-check
+description: >-
+  Install each built Python distribution in a clean environment and check the version it reports,
+  as a smoke test after `uv build`. Needs uv on PATH.
+inputs:
+  version:
+    description: >-
+      The version each distribution should report. A tag such as `v1.2.3` works: a leading `v` and
+      leading zeros, as in `v2026.01.05`, are dropped before comparing. Defaults to
+      `uv version --short` in the working directory.
+    required: false
+    default: ""
+  command:
+    description: >-
+      Console script to run with `--version`, through `uvx --isolated --from <dist>`. The last word
+      it prints is the version. Empty checks the package metadata instead, with
+      `importlib.metadata.version`.
+    required: false
+    default: ""
+  package:
+    description: >-
+      Distribution name for the metadata check. Defaults to the project's name from `uv version`.
+    required: false
+    default: ""
+  dist-dir:
+    description: Folder with the built `.whl` and `.tar.gz` files.
+    required: false
+    default: dist
+runs:
+  using: node24
+  main: main.js

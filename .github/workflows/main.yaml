@@ -136,11 +136,39 @@ jobs:
           [[ $PUSHED == false ]] || fail "push-to-pr found changes to push: '$PUSHED'"
           exit "$status"
 
+  # Builds the package in tests/fixtures/python-dist and checks it with python-dist-check, so the
+  # real uvx and uv run paths run, and a tag's leading zeros get compared.
+  python-dist-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: uv
+      - run: uv build tests/fixtures/python-dist
+      - name: Check the console script
+        uses: ./python-dist-check # zizmor: ignore[self-repository]
+        with:
+          command: dist-check-fixture
+          version: v2026.01.05
+          dist-dir: tests/fixtures/python-dist/dist
+      - name: Check the package metadata
+        uses: ./python-dist-check # zizmor: ignore[self-repository]
+        with:
+          version: v2026.01.05
+          package: dist-check-fixture
+          dist-dir: tests/fixtures/python-dist/dist
+
   # Uses this repo's own pre-commit and sticky-comment actions on itself.
   report:
-    # Waits for build's test results, and still reports when a job failed.
+    # Waits for build's test results and the other jobs, and still reports when a job failed.
     # Its last step is the check main requires.
-    needs: [build, release-actions]
+    needs: [build, release-actions, python-dist-check]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
