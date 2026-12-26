@@ -3,8 +3,11 @@ import type { Fragment } from "../src/lib/fragment.ts";
 import {
   buildComment,
   commentMarker,
+  compareRuns,
+  parseRuns,
   parseSections,
   renderSection,
+  type Run,
   truncateMarkdown,
 } from "../src/lib/render.ts";
 
@@ -136,5 +139,96 @@ describe("buildComment", () => {
   it("encodes ids so markers stay valid", () => {
     const body = buildComment({ key: "k", fragments: [fragment({ id: "lint --> py" })] });
     expect(parseSections(body)[0]!.id).toBe("lint --> py");
+  });
+});
+
+describe("runs", () => {
+  const RUN_URL = "https://example.test/run";
+  const run = (overrides: Partial<Run> = {}): Run => ({
+    workflow: "CI",
+    id: 100,
+    attempt: 1,
+    state: "pending",
+    ...overrides,
+  });
+  const build = (options: Partial<Parameters<typeof buildComment>[0]>) =>
+    buildComment({ key: "k", fragments: [], headSha: HEAD, runUrl: RUN_URL, ...options });
+  const report = (sha: string, id = "lint") => build({ fragments: [fragment({ id, sha })] });
+
+  it("orders runs by id, then attempt", () => {
+    expect(compareRuns(run({ id: 99, attempt: 3 }), run())).toBeLessThan(0);
+    expect(compareRuns(run({ attempt: 2 }), run())).toBeGreaterThan(0);
+    expect(compareRuns(run(), run({ state: "complete" }))).toBe(0);
+  });
+
+  it("shows a placeholder on a new PR", () => {
+    const body = build({ run: run() });
+    expect(body).toContain(
+      `> :hourglass_flowing_sand: **Checks are running** for \`1111111\` · [View run](${RUN_URL})\n` +
+        "> The report will appear here when they finish.",
+    );
+    expect(parseSections(body)).toEqual([]);
+    expect(parseRuns(body)).toEqual([{ ...run(), notice: expect.stringContaining("running") }]);
+  });
+
+  it("keeps old sections under the notice and names their commit", () => {
+    const body = build({ run: run(), existingBody: report(OLD) });
+    expect(body).toContain("> The results below are from `2222222` and will be replaced.");
+    expect(body.indexOf("Checks are running")).toBeLessThan(body.indexOf("### "));
+    expect(parseSections(body)).toEqual(parseSections(report(OLD)));
+  });
+
+  it("names no commit when the sections come from this one or from several", () => {
+    expect(build({ run: run(), existingBody: report(HEAD) })).toContain("from an earlier run and");
+    const mixed = build({
+      fragments: [fragment({ id: "a", sha: OLD }), fragment({ id: "b", sha: "3333333" })],
+    });
+    expect(build({ run: run(), existingBody: mixed })).toContain("from earlier runs and");
+  });
+
+  it("replaces the notice instead of adding another", () => {
+    let body = report(OLD);
+    for (const id of [100, 101, 102]) body = build({ run: run({ id }), existingBody: body });
+    expect(body.match(/Checks are running/g)).toHaveLength(1);
+    expect(parseRuns(body).map((r) => r.id)).toEqual([102]);
+    expect(parseSections(body)).toHaveLength(1);
+  });
+
+  it("drops the notice with the results, and keeps the run", () => {
+    const done = run({ state: "complete" });
+    const body = build({
+      run: done,
+      fragments: [fragment()],
+      existingBody: build({ run: run() }),
+    });
+    expect(body).not.toContain("Checks are running");
+    expect(parseRuns(body)).toEqual([{ ...done, notice: "" }]);
+    expect(parseSections(body)).toHaveLength(1);
+  });
+
+  it("says when a run was cancelled or had nothing to report", () => {
+    const existingBody = build({ run: run(), existingBody: report(OLD) });
+    const cancelled = build({ run: run({ state: "cancelled" }), existingBody });
+    expect(cancelled).toContain("> :no_entry_sign: **Checks were cancelled** for `1111111`");
+    expect(cancelled).toContain("> The results below are from `2222222`.");
+    const empty = build({ run: run({ state: "empty" }), existingBody: build({ run: run() }) });
+    expect(empty).toContain("> :information_source: **Nothing to report** for `1111111`");
+    expect(empty).not.toContain("will appear here");
+  });
+
+  it("keeps the records of other workflows", () => {
+    const other = build({ run: run({ workflow: "Docs --> site", id: 200 }) });
+    const body = build({ run: run(), existingBody: other });
+    expect(parseRuns(body).map((r) => [r.workflow, r.id])).toEqual([
+      ["Docs --> site", 200],
+      ["CI", 100],
+    ]);
+  });
+
+  it("ignores a record inside a section, and finds none in older comments", () => {
+    const fake = build({ run: run({ id: 999 }) });
+    const body = build({ run: run(), fragments: [fragment({ details: fake })] });
+    expect(parseRuns(body).map((r) => r.id)).toEqual([100]);
+    expect(parseRuns(report(OLD))).toEqual([]);
   });
 });

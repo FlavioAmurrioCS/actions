@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { isAbsolute, join, normalize, relative, resolve } from "node:path";
 import { i as writeFragment, n as fragmentDir } from "./fragment.js";
 import { i as runUrl, r as headSha } from "./github-env.js";
-import { r as plural } from "./render.js";
+import { a as plural } from "./render.js";
 // src/lib/diff.ts
 async function tryGit(args) {
 	const result = await getExecOutput("git", args, {

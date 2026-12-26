@@ -280,6 +280,7 @@ Outputs: `result`, `coverage`, `diff-coverage` and `fragment`.
 | -------------- | ------------------------ | ------------------------------------- |
 | `fragment-dir` | `$RUNNER_TEMP/pr-report` | Reads `*.json` fragments, recursively |
 | `key`          | `pr-report`              | Separate keys make separate comments  |
+| `state`        | `complete`               | `complete`, `pending` or `cancelled`  |
 | `github-token` | `github.token`           | Needs `pull-requests: write`          |
 
 Outputs: `comment-id` and `comment-url`.
@@ -294,8 +295,79 @@ Outputs: `comment-id` and `comment-url`.
   details get truncated first.
 - **Not a PR, or a PR from a fork:** writes the job summary only. Fork PRs get
   a read-only token.
-- **Concurrent runs:** two workflows updating the comment at once can overwrite
-  each other. Give the workflows a `concurrency` group.
+- **Concurrent runs:** the comment records the run ID and attempt that last
+  wrote to it, per workflow. An older run of the same workflow leaves a newer
+  one's notice or results alone, and writes the job summary only. Jobs that
+  update the comment at the same moment can still overwrite each other. Give
+  the workflows a `concurrency` group.
+
+#### Show that a run is in progress
+
+The report comes last, so until then a new PR has no comment, and after a push
+the old results look current. With `state: pending`, a first job posts a notice
+in the same comment:
+
+> ⏳ **Checks are running** for `abc1234` · View run\
+> The results below are from `def5678` and will be replaced.
+
+```yaml
+jobs:
+  pending:
+    if: ${{ github.event_name == 'pull_request' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: FlavioAmurrioCS/actions/sticky-comment@v1
+        with:
+          state: pending
+
+  test:
+  # ... run the tests and upload their fragments
+
+  report:
+    needs: [pending, test]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      # ... download the fragments
+      - uses: FlavioAmurrioCS/actions/sticky-comment@v1
+      - name: Every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'del(.pending) | all(.[]; .result == "success")' <<< "$NEEDS"
+
+  cancelled:
+    needs: report
+    if: >-
+      ${{ github.event_name == 'pull_request'
+      && (cancelled() || needs.report.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: FlavioAmurrioCS/actions/sticky-comment@v1
+        with:
+          state: cancelled
+```
+
+- **`pending`** creates the comment, or puts the notice above the old results.
+  Keep it in its own job that doesn't check out the PR, so the PR's code never
+  runs with `pull-requests: write`.
+- **`complete`**, the default, replaces the notice with the results. Without
+  fragments, it says that there's nothing to report. `report` needs `pending`,
+  so the notice can't arrive after the results.
+- **`cancelled`** changes the notice only while it belongs to the same run and
+  attempt. It needs a separate job, because `report` doesn't start in a
+  cancelled run.
+- **Failures:** when the notice can't be posted, `pending` and `cancelled` only
+  log a warning. `del(.pending)` covers the job itself failing or being
+  skipped.
+- **Notifications:** GitHub notifies people when a comment is created, so on a
+  new PR they get the placeholder instead of the results.
 
 ### `changie`
 
