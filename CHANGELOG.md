@@ -1,5 +1,16 @@
 # actions Change Log
 
+## v1.9.0 - 2026-12-26
+
+### Added
+
+- The actions are on npm as `@flavioamurriocs/actions`. A repository that can't use external actions can bundle them into its own `dist/`, with `run` from `@flavioamurriocs/actions/run` and its own `action.yml` files.
+- The npm package is also a typed library: `writeFragment`, `readFragments` and a few helpers let your own code add sections to the PR comment or change those of other actions.
+
+### Fixed
+
+- A fragment written to the top of the fragment folder replaces one with the same id from an artifact's subfolder. Before, the file whose path sorted last won.
+
 ## v1.8.0 - 2026-12-26
 
 ### Added
