@@ -202,4 +202,4 @@ function buildComment(options) {
 	}
 	return body.length > maxLength ? truncateMarkdown(body, maxLength - 200) : body;
 }
-export { plural as a, parseRuns as i, commentMarker as n, renderSummary as o, compareRuns as r, buildComment as t };
+export { plural as a, parseRuns as i, commentMarker as n, renderSection as o, compareRuns as r, renderSummary as s, buildComment as t };

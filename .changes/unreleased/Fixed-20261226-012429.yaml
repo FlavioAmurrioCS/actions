@@ -1,0 +1,3 @@
+kind: Fixed
+body: A fragment written to the top of the fragment folder replaces one with the same id from an artifact's subfolder. Before, the file whose path sorted last won.
+time: 2026-12-26T01:24:29.542164-05:00

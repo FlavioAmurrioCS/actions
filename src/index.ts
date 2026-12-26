@@ -23,7 +23,11 @@ const registry: Record<string, () => Promise<ActionModule>> = {
 
 export const actionNames = Object.keys(registry);
 
-/** Entry point used by every `<action>/<phase>.js` shim. */
+/**
+ * Entry point used by every `<action>/<phase>.js` shim, and public in the npm
+ * package as `@flavioamurriocs/actions/run`. Reads the inputs from the
+ * environment, and fails the step instead of throwing.
+ */
 export async function run(name: string, phase: Phase = "main"): Promise<void> {
   try {
     const load = registry[name];

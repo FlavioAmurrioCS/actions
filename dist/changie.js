@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { n as stripHeading, t as demoteHeadings } from "./changelog.js";
-import { i as writeFragment, n as fragmentDir, t as CHANGES_DIR } from "./fragment.js";
+import { o as writeFragment, r as fragmentDir, t as CHANGES_DIR } from "./fragment.js";
 import { i as tagExists } from "./git.js";
 import { r as headSha } from "./github-env.js";
 // src/actions/changie.ts

@@ -1,6 +1,6 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 // src/lib/fragment.ts
 const STATUSES = /* @__PURE__ */ new Set([
 	"success",
@@ -16,7 +16,8 @@ const CHANGES_DIR = "pr-changes";
 function defaultFragmentDir(name = REPORT_DIR) {
 	return join(process.env.RUNNER_TEMP || tmpdir(), name);
 }
-function fragmentDir(input, name = REPORT_DIR) {
+/** `input` when set, such as an action's `fragment-dir` input, otherwise the default directory. */
+function fragmentDir(input = "", name = REPORT_DIR) {
 	return input.trim() || defaultFragmentDir(name);
 }
 /** File-name safe form of a fragment id. */
@@ -39,7 +40,14 @@ function parseFragment(text, source = "fragment") {
 	if (typeof f.status !== "string" || !STATUSES.has(f.status)) throw new Error(`${source}: invalid "status" ${String(f.status)}`);
 	return data;
 }
-/** Reads every `*.json` fragment in `dir` (recursively, to allow merged artifacts). */
+/** Deepest path first, then by name. */
+function byDepth(a, b) {
+	return b.split(sep).length - a.split(sep).length || (a < b ? -1 : 1);
+}
+/**
+* Reads every `*.json` fragment in `dir` (recursively, to allow merged artifacts). For the same id,
+* a file nearer the top wins, so `writeFragment` to `dir` replaces one from an artifact's folder.
+*/
 async function readFragments(dir) {
 	let entries;
 	try {
@@ -49,11 +57,11 @@ async function readFragments(dir) {
 		throw error;
 	}
 	const byId = /* @__PURE__ */ new Map();
-	for (const entry of entries.filter((e) => e.endsWith(".json")).sort()) {
+	for (const entry of entries.filter((e) => e.endsWith(".json")).sort(byDepth)) {
 		const file = join(dir, entry);
 		const fragment = parseFragment(await readFile(file, "utf8"), file);
 		byId.set(fragment.id, fragment);
 	}
 	return [...byId.values()];
 }
-export { writeFragment as i, fragmentDir as n, readFragments as r, CHANGES_DIR as t };
+export { readFragments as a, parseFragment as i, REPORT_DIR as n, writeFragment as o, fragmentDir as r, CHANGES_DIR as t };

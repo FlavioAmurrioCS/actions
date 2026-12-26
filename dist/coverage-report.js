@@ -3,7 +3,7 @@ import { i as XMLParser, n as parseIfNoFiles, r as addAnnotations, t as findFile
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, normalize, relative, resolve } from "node:path";
-import { i as writeFragment, n as fragmentDir } from "./fragment.js";
+import { o as writeFragment, r as fragmentDir } from "./fragment.js";
 import { i as runUrl, r as headSha } from "./github-env.js";
 import { a as plural } from "./render.js";
 // src/lib/diff.ts

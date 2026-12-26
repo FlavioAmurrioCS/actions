@@ -41,6 +41,7 @@ Small GitHub Actions written in TypeScript. The README covers each action's inpu
 ## Layout
 
 - `src/actions/<name>.ts` holds one action's code and exports `main`, plus `pre` or `post` if it needs them. Shared code goes in `src/lib/`.
+- `src/lib.ts` is the library entry point of the npm package.
 - `src/index.ts` registers every action. `vp pack` bundles `src/` and its dependencies into `dist/`, since actions run without `node_modules`.
 - Each action has a folder, `<name>/`, with an `action.yml` and a one-line `main.js` that calls `run("<name>")` from `../dist/index.js`.
 
@@ -57,5 +58,7 @@ Small GitHub Actions written in TypeScript. The README covers each action's inpu
 - **All actions share one version.** Add a changie entry with `changie new` for each change to `dist/` or an `action.yml`. Changes to CI, tests or docs alone don't need one.
 - **Renaming or removing an input is a Removed entry,** which makes the release a major bump. The same goes for an output. Add new inputs with a default that keeps the old behavior.
 - **Consumers pin these actions by commit SHA.** yurt, scriptx, system-hooks and the copier-python template get a change only when Renovate bumps their pin, so keep each release backward compatible.
+- **The npm package is these files.** `files` in `package.json` picks up each `<name>/action.yml` and `<name>/main.js`. Add any other file an action needs, such as `post.js`, to it. Put every dependency in `devDependencies`, since `dist/` bundles them.
+- **`src/lib.ts` and `src/index.ts` are the npm package's public API,** as `.` and `./run`. Removing or changing an export, or removing an action, is a Removed entry, like an input. Others maintain their own `action.yml` for `./run`, so the code must accept a new input being empty. List new exports in the README and in `tests/lib.test.ts`.
 - **CI uses the actions on this repo.** `main.yaml`, `prepare-release.yaml` and `release.yaml` call them as `./<name>`, each with a `# zizmor: ignore[self-repository]` comment. Keep those comments.
 - **The shared setup comes from copier-python's `base` type.** Renovate opens a PR for each new template version. Change a config there when it applies to other repositories too. Don't edit `.copier-answers.yml` by hand.
