@@ -135,10 +135,10 @@ url = "https://github.com/pre-commit/pre-commit/releases/download/v4.7.0/pre-com
 url_api = "https://api.github.com/repos/pre-commit/pre-commit/releases/assets/637459099"
 
 [[tools."pypi:system-hooks"]]
-version = "2026.12.24"
+version = "2026.12.25"
 backend = "pypi:system-hooks"
-specifiers = ["2026.12.24"]
-uv = { path = "locks/pypi-system-hooks/2026.12.24", digest = "sha256:0fe0cf8cb09a31233c1694316a1f5088db53b6d4d20392e3677e0d9b0be476cc" }
+specifiers = ["2026.12.25"]
+uv = { path = "locks/pypi-system-hooks/2026.12.25", digest = "sha256:ec1af1987f04c0d4331dc6f0c885d7e47338e15094312d56127a8354ad58c47b" }
 
 [[tools.python]]
 version = "3.15.3"
