@@ -63,8 +63,8 @@ jobs:
         uses: ./sticky-pr # zizmor: ignore[self-repository]
         with:
           token: ${{ steps.app.outputs.token || github.token }}
-          branch: chore/release
-          title: "chore(release): ${{ steps.changie.outputs.version }}"
+          branch: test/release-pr
+          title: "TEST, do not merge: ${{ steps.changie.outputs.version }}"
           add-paths: |
             .changes
             CHANGELOG.md
