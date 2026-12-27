@@ -1,5 +1,12 @@
 # actions Change Log
 
+## v1.9.1 - 2026-12-27
+
+### Fixed
+
+- Test entry for the GitHub App token.
+- Second test entry for the GitHub App token.
+
 ## v1.9.0 - 2026-12-26
 
 ### Added
