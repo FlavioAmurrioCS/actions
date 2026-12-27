@@ -411,8 +411,9 @@ Outputs: `changed`, `pr-number` and `pr-url`.
   With `github.token`, turn on "Allow GitHub Actions to create and approve
   pull requests" in Settings, Actions, General. CI on a PR from
   `github.token` doesn't always start on its own: GitHub may hold the run
-  until someone approves it on the run page. Pass a GitHub App token or PAT
-  to have CI run as on any other PR.
+  until someone approves it on the run page. Pass a
+  [GitHub App token](#use-your-own-github-app) or PAT to have CI run as on
+  any other PR.
 
 ### `push-to-pr`
 
@@ -443,7 +444,8 @@ runs this action, which:
 Add `41898282+github-actions[bot]@users.noreply.github.com` to
 `gitIgnoredAuthors` in `renovate.json`, or Renovate stops rebasing the
 branch after the commit. With `github.token`, the runs that the push starts
-wait for **Approve workflows to run** on the PR.
+wait for **Approve workflows to run** on the PR. A
+[GitHub App token](#use-your-own-github-app) avoids that.
 
 `from` mirrors the repository root: `dist` is read from `<from>/dist`.
 `upload-artifact` stores paths relative to their deepest common folder, so
@@ -622,6 +624,75 @@ the items, "N checks" by default. `detailsOpen` shows the details expanded,
 which the `changie` action uses for release notes. See
 `src/lib/fragment.ts`.
 
+## Use your own GitHub App
+
+GitHub holds CI on a PR that `github.token` opens or updates until someone
+clicks **Approve workflows to run**. With a token from a GitHub App, CI starts
+by itself. The actions take the token and never need the App's key.
+
+1. [Register an App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
+   with webhooks off, and give it the repository permissions in the table.
+   Install it on your repository.
+
+   | Action       | Permissions (read and write) |
+   | ------------ | ---------------------------- |
+   | `sticky-pr`  | Contents and Pull requests   |
+   | `push-to-pr` | Contents                     |
+
+2. Create an environment that only `main` can use. A PR runs its own version
+   of the workflows, and a changed one could read a repository secret.
+
+   ```sh
+   repo=OWNER/REPO
+   env="repos/$repo/environments/release-pr"
+   gh api -X PUT "$env" \
+     -F 'deployment_branch_policy[protected_branches]=false' \
+     -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST "$env/deployment-branch-policies" \
+     -f name=main -f type=branch
+   ```
+
+3. Add the App's client ID and private key to the environment:
+
+   ```sh
+   gh variable set APP_CLIENT_ID -R "$repo" --env release-pr --body "<client id>"
+   gh secret set APP_PRIVATE_KEY -R "$repo" --env release-pr < private-key.pem
+   ```
+
+4. Create the token in the workflow. Without `APP_CLIENT_ID`, this falls back
+   to `github.token`:
+
+   ```yaml
+   jobs:
+     prepare-release:
+       runs-on: ubuntu-latest
+       environment:
+         name: release-pr
+         deployment: false
+       permissions: # for the fallback
+         contents: write
+         pull-requests: write
+       steps:
+         # Check out the repository and change files here.
+         - id: app
+           if: ${{ vars.APP_CLIENT_ID != '' }}
+           uses: actions/create-github-app-token@v3
+           with:
+             client-id: ${{ vars.APP_CLIENT_ID }}
+             private-key: ${{ secrets.APP_PRIVATE_KEY }}
+             permission-contents: write
+             permission-pull-requests: write
+         - uses: FlavioAmurrioCS/actions/sticky-pr@v1
+           with:
+             branch: chore/release
+             token: ${{ steps.app.outputs.token || github.token }}
+   ```
+
+This environment doesn't work for `push-to-pr` in a `pull_request` workflow,
+because those runs aren't on `main`. Letting them in gives every PR branch in
+the repository access to the key. This repository uses its App only for the
+release PR.
+
 ## Use from npm
 
 Some organizations don't allow workflows to use external actions. The same
@@ -758,8 +829,8 @@ it by hand. All actions share one version.
 - **Renovate PRs get a rebuilt `dist/`.** When an update changes `dist/`,
   `rebuild-dist.yaml` runs `vp pack` and pushes a commit with the new
   `dist/` and a Dependencies entry. GitHub holds CI for a push made with
-  the workflow token, as for the release PR. Click **Approve workflows to
-  run** on the PR. Once the required `report` check passes, Renovate's
+  the workflow token. Check the new `dist/`, then click **Approve workflows
+  to run** on the PR. Once the required `report` check passes, Renovate's
   auto-merge can merge it.
 
 - **Releases are automated.** When entries reach `main`,
@@ -779,11 +850,14 @@ it by hand. All actions share one version.
 - **The first release is v1.0.0.** `prepare-release.yaml` passes
   `initial-version: v1.0.0`, since changie's `auto` would start at v0.1.0.
 
-- **The release PR needs approval to run CI.** GitHub Actions opens and
-  updates it with the workflow token, so GitHub holds its `pull_request`
-  runs. Click **Approve workflows to run** on the PR. `main` requires the
-  `report` check, so the PR can't merge until it runs. Running CI by hand
-  doesn't help: a `workflow_dispatch` run's checks don't count for a PR.
+- **A GitHub App opens the release PR,** which lets CI start by itself. Its
+  client ID and key are in the `release-pr` environment, as in
+  [Use your own GitHub App](#use-your-own-github-app). Only `main` can use
+  that environment, and running `prepare-release.yaml` from another branch
+  fails. Without `APP_CLIENT_ID`, the PR uses the workflow token, and GitHub
+  holds its CI until someone clicks **Approve workflows to run** on the PR.
+  The PR can't merge before that, because `main` requires the `report` check
+  and checks from a `workflow_dispatch` run don't count.
 
 - **Locally,** `mise run release [version]` does the same roll-up, with
   `auto` (the default), `major`, `minor`, `patch` or `vX.Y.Z`. It refuses a
