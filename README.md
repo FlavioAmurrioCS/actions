@@ -16,6 +16,7 @@ Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 | [`sticky-comment`](sticky-comment/)       | Collect report fragments into one PR comment.                  |
 | [`changie`](changie/)                     | Roll changie fragments into a release, or read the latest.     |
 | [`sticky-pr`](sticky-pr/)                 | Commit changes to one branch and open or update its PR.        |
+| [`sync-files`](sync-files/)               | Copy files from another repository or folder.                  |
 | [`push-to-pr`](push-to-pr/)               | Push regenerated files to a PR's branch, such as Renovate's.   |
 | [`release`](release/)                     | Tag a release, move the major tag, create the Release.         |
 | [`release-comments`](release-comments/)   | Comment on the issues a release closes.                        |
@@ -414,6 +415,104 @@ Outputs: `changed`, `pr-number` and `pr-url`.
   until someone approves it on the run page. Pass a
   [GitHub App token](#use-your-own-github-app) or PAT to have CI run as on
   any other PR.
+
+### `sync-files`
+
+Copies chosen files from another repository or folder into the checkout, and
+writes a change fragment, so `sticky-pr` can open a PR when they change.
+
+| Input          | Default                   | Description                                |
+| -------------- | ------------------------- | ------------------------------------------ |
+| `repository`   | none                      | Repository to copy from, as `owner/name`   |
+| `ref`          | its default branch        | Branch, tag or full commit SHA             |
+| `token`        | `github.token`            | Needs read access to `repository`          |
+| `from`         | none                      | Folder to copy from                        |
+| `source`       | a link to the commit      | Names the source in the PR description     |
+| `files`        | required                  | One `source => destination` or path a line |
+| `fragment-dir` | `$RUNNER_TEMP/pr-changes` | Where to write the change fragment         |
+
+Outputs: `changed`, `files` (the destinations that changed, one per line) and
+`sha` (the source commit, empty with `from`).
+
+Set either `repository` or `from`. This workflow copies two configs from
+another repository, and keeps one PR up to date with them:
+
+```yaml
+- uses: actions/checkout@v7
+- id: sync
+  uses: FlavioAmurrioCS/actions/sync-files@v1
+  with:
+    repository: FlavioAmurrioCS/.dotfiles
+    files: |
+      .config/vale.ini
+      .config/ryl/ryl.toml => .config/ryl.toml
+- if: ${{ steps.sync.outputs.changed == 'true' }}
+  uses: FlavioAmurrioCS/actions/sticky-pr@v1
+  with:
+    branch: chore/sync-dotfiles
+```
+
+- **Checks first:** it checks every line before it copies any file. If a file
+  is missing, the step fails before it copies the others, and the error lists
+  every problem.
+- **Paths:** both sides are files, not folders or patterns. It refuses
+  symlinks, paths that leave the source or the checkout, and anything in
+  `.git`.
+- **Source code never runs.** With `repository`, it fetches one commit into a
+  temporary folder, with git hooks off, and deletes the folder afterwards.
+- **Executable bit:** copied with the file. `curl -o` and
+  `download-artifact` don't set it, so run `chmod +x` on a script in `from`.
+- **Git LFS:** a file in LFS is copied as its pointer.
+- **Private repositories:** `github.token` reads only the workflow's own.
+  For another one, pass a GitHub App token or PAT.
+- **Reverted changes:** when the source changes back to match the checkout,
+  `changed` is `false`, and `sticky-pr` doesn't close a PR it opened before.
+  Close it by hand.
+
+#### Copy from other sources
+
+With `from`, an earlier step gets the files. Put them in `runner.temp`, since
+`sticky-pr` commits everything new in the checkout. Use `source` to say where
+they came from.
+
+One file, such as a schema:
+
+```yaml
+- env:
+    SRC: ${{ runner.temp }}/src
+  run: |
+    mkdir -p "$SRC"
+    curl -fsSL -o "$SRC/schema.json" https://example.com/schema.json
+- uses: FlavioAmurrioCS/actions/sync-files@v1
+  with:
+    from: ${{ runner.temp }}/src
+    source: https://example.com/schema.json
+    files: schema.json => schemas/example.json
+```
+
+An archive, with the same `sync-files` step:
+
+```yaml
+- env:
+    SRC: ${{ runner.temp }}/src
+  shell: bash # stops when curl fails
+  run: |
+    mkdir -p "$SRC"
+    curl -fsSL https://example.com/configs.tar.gz | tar -xz -C "$SRC"
+```
+
+A Docker image, where `source` can be its tag. `-L` copies the file that a
+symlink points to:
+
+```yaml
+- env:
+    SRC: ${{ runner.temp }}/src
+  run: |
+    mkdir -p "$SRC"
+    id=$(docker create ghcr.io/example/image:1.2.3)
+    docker cp -L "$id:/etc/app/config.toml" "$SRC/config.toml"
+    docker rm "$id"
+```
 
 ### `push-to-pr`
 

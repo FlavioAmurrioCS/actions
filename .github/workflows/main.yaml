@@ -103,9 +103,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # Runs the release actions and push-to-pr on this repo in modes that change nothing, so a broken
-  # bundle in them shows up here instead of at release time. They run from the committed dist/, as
-  # other repos use them; build checks that dist/ is current.
+  # Runs the release actions, push-to-pr and sync-files on this repo in modes that change nothing,
+  # so a broken bundle in them shows up here instead of at release time. They run from the committed
+  # dist/, as other repos use them; build checks that dist/ is current.
   release-actions:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -159,6 +159,13 @@ jobs:
           message: never committed
           branch: ci/push-to-pr-check
           expected-sha: ${{ github.sha }}
+      # Fetches the commit this job checked out, so LICENSE is the same and nothing is copied.
+      - id: sync-files
+        uses: ./sync-files # zizmor: ignore[self-repository]
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.sha }}
+          files: LICENSE
       - name: Check the outputs
         env:
           LATEST: ${{ steps.latest.outputs.version }}
@@ -167,6 +174,8 @@ jobs:
           STICKY_CHANGED: ${{ steps.sticky-pr.outputs.changed }}
           RELEASED: ${{ steps.release.outputs.released }}
           PUSHED: ${{ steps.push-to-pr.outputs.changed }}
+          SYNC_CHANGED: ${{ steps.sync-files.outputs.changed }}
+          SYNC_SHA: ${{ steps.sync-files.outputs.sha }}
         run: |
           status=0
           fail() { echo "::error::$1"; status=1; }
@@ -176,6 +185,8 @@ jobs:
           [[ $STICKY_CHANGED == false ]] || fail "sticky-pr found changes to commit: '$STICKY_CHANGED'"
           [[ $RELEASED == false ]] || fail "release didn't stop at the existing tag: '$RELEASED'"
           [[ $PUSHED == false ]] || fail "push-to-pr found changes to push: '$PUSHED'"
+          [[ $SYNC_CHANGED == false ]] || fail "sync-files found changes to copy: '$SYNC_CHANGED'"
+          [[ $SYNC_SHA == "$GITHUB_SHA" ]] || fail "sync-files copied from another commit: '$SYNC_SHA'"
           exit "$status"
 
   # Builds the package in tests/fixtures/python-dist and checks it with python-dist-check, so the

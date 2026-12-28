@@ -23,7 +23,7 @@ vi.mock("@actions/core", () => ({
 }));
 vi.mock("@actions/github", () => ({ context: { repo: { owner: "o", repo: "r" } } }));
 
-const { main, safePath } = await import("../src/actions/push-to-pr.ts");
+const { main } = await import("../src/actions/push-to-pr.ts");
 
 const root = process.cwd();
 let base: string;
@@ -83,16 +83,6 @@ afterEach(() => {
 });
 
 const remoteFiles = () => git(remote, "ls-tree", "-r", "--name-only", "renovate/x").split("\n");
-
-describe("safePath", () => {
-  it("keeps paths inside the checkout and out of .git", () => {
-    expect(safePath("dist/")).toBe("dist");
-    expect(safePath("./.changes/unreleased")).toBe(".changes/unreleased");
-    for (const bad of ["/etc/passwd", "../x", "a/../../x", ".", "", ".git/config", ".git"]) {
-      expect(() => safePath(bad), bad).toThrow();
-    }
-  });
-});
 
 describe("push-to-pr", () => {
   it("replaces the paths with the copies in from, commits as the bot and pushes", async () => {

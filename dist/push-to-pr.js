@@ -1,22 +1,13 @@
 import { a as info, i as getInput, l as setOutput, s as notice } from "./core.js";
 import { t as context } from "./github.js";
 import { cpSync, existsSync, rmSync } from "node:fs";
-import { isAbsolute, join, normalize } from "node:path";
-import { n as authConfig, r as git, t as BOT_IDENTITY } from "./git.js";
+import { join } from "node:path";
+import { i as git, n as NO_HOOKS, r as authConfig, t as BOT_IDENTITY } from "./git.js";
 import { n as eventPayload } from "./github-env.js";
+import { t as safePath } from "./paths.js";
 // src/actions/push-to-pr.ts
-/** Hooks in the checkout or the runner's git config don't run for the commit or the push. */
-const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
 function lines(input) {
 	return input.split(/[\n,]/).map((s) => s.trim()).filter(Boolean);
-}
-/** A repository-relative path, refusing ones that leave the checkout or touch .git. */
-function safePath(path) {
-	const clean = normalize(path).replace(/[\\/]+$/, "");
-	const parts = clean.split(/[\\/]/);
-	if (!clean || clean === "." || isAbsolute(path) || parts.includes("..")) throw new Error(`paths must stay inside the repository, got "${path}"`);
-	if (parts[0] === ".git") throw new Error(`paths can't be in .git, got "${path}"`);
-	return clean;
 }
 /**
 * Replaces each path in the working tree with its copy under `from`, which
@@ -33,7 +24,7 @@ function copyFrom(from, paths) {
 	}
 }
 async function main() {
-	const paths = lines(getInput("paths", { required: true })).map(safePath);
+	const paths = lines(getInput("paths", { required: true })).map((path) => safePath(path));
 	const message = getInput("message", { required: true });
 	const from = getInput("from");
 	const pr = eventPayload().pull_request;
@@ -91,4 +82,4 @@ async function main() {
 	setOutput("sha", sha);
 	info(`Pushed ${sha.slice(0, 7)} to ${branch}.`);
 }
-export { copyFrom, main, safePath };
+export { copyFrom, main };
