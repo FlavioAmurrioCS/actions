@@ -465,6 +465,11 @@ another repository, and keeps one PR up to date with them:
 - **Git LFS:** a file in LFS is copied as its pointer.
 - **Private repositories:** `github.token` reads only the workflow's own.
   For another one, pass a GitHub App token or PAT.
+- **Commit only these files:** pass the `files` output to `add-paths` of
+  `sticky-pr`. Add any other file the job writes, such as a changelog entry.
+- **Workflow files:** a copy into `.github/workflows/` works, but GitHub
+  rejects the push from `sticky-pr` unless its token can write workflows.
+  `github.token` can't. A GitHub App needs the Workflows permission.
 - **Reverted changes:** when the source changes back to match the checkout,
   `changed` is `false`, and `sticky-pr` doesn't close a PR it opened before.
   Close it by hand.
