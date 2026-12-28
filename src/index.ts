@@ -19,6 +19,7 @@ const registry: Record<string, () => Promise<ActionModule>> = {
   "release-comments": () => import("./actions/release-comments.ts"),
   "sticky-comment": () => import("./actions/sticky-comment.ts"),
   "sticky-pr": () => import("./actions/sticky-pr.ts"),
+  "sync-files": () => import("./actions/sync-files.ts"),
 };
 
 export const actionNames = Object.keys(registry);

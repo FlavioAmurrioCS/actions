@@ -1,29 +1,16 @@
 import * as core from "@actions/core";
 import * as github from "@actions/github";
 import { cpSync, existsSync, rmSync } from "node:fs";
-import { isAbsolute, join, normalize } from "node:path";
-import { BOT_IDENTITY, authConfig, git } from "../lib/git.ts";
+import { join } from "node:path";
+import { BOT_IDENTITY, NO_HOOKS, authConfig, git } from "../lib/git.ts";
 import { eventPayload } from "../lib/github-env.ts";
-
-/** Hooks in the checkout or the runner's git config don't run for the commit or the push. */
-const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
+import { safePath } from "../lib/paths.ts";
 
 function lines(input: string): string[] {
   return input
     .split(/[\n,]/)
     .map((s) => s.trim())
     .filter(Boolean);
-}
-
-/** A repository-relative path, refusing ones that leave the checkout or touch .git. */
-export function safePath(path: string): string {
-  const clean = normalize(path).replace(/[\\/]+$/, "");
-  const parts = clean.split(/[\\/]/);
-  if (!clean || clean === "." || isAbsolute(path) || parts.includes("..")) {
-    throw new Error(`paths must stay inside the repository, got "${path}"`);
-  }
-  if (parts[0] === ".git") throw new Error(`paths can't be in .git, got "${path}"`);
-  return clean;
 }
 
 /**
@@ -39,7 +26,7 @@ export function copyFrom(from: string, paths: string[]): void {
 }
 
 export async function main(): Promise<void> {
-  const paths = lines(core.getInput("paths", { required: true })).map(safePath);
+  const paths = lines(core.getInput("paths", { required: true })).map((path) => safePath(path));
   const message = core.getInput("message", { required: true });
   const from = core.getInput("from");
   const pr = eventPayload().pull_request;

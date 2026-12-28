@@ -14,7 +14,8 @@ const registry = {
 	release: () => import("./release.js"),
 	"release-comments": () => import("./release-comments.js"),
 	"sticky-comment": () => import("./sticky-comment.js"),
-	"sticky-pr": () => import("./sticky-pr.js")
+	"sticky-pr": () => import("./sticky-pr.js"),
+	"sync-files": () => import("./sync-files.js")
 };
 const actionNames = Object.keys(registry);
 /**

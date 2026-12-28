@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-action.json
+---
+name: sync-files
+description: >-
+  Copy chosen files from another repository or folder into the checkout, and describe the changes for
+  sticky-pr. It checks every file before it copies any.
+inputs:
+  repository:
+    description: GitHub repository to copy from, as `owner/name`. Set either this or `from`.
+    required: false
+    default: ""
+  ref:
+    description: >-
+      Branch, tag or full commit SHA of `repository`. Defaults to its default branch.
+    required: false
+    default: ""
+  token:
+    description: >-
+      Token with read access to `repository`. `github.token` can read public repositories and the
+      workflow's own.
+    required: false
+    default: ${{ github.token }}
+  from:
+    description: >-
+      Folder to copy from, filled by an earlier step. Keep it outside the checkout, such as in
+      `runner.temp`. Set either this or `repository`.
+    required: false
+    default: ""
+  source:
+    description: >-
+      Names the source in the PR description, such as a URL or image tag. With `repository`, defaults
+      to a link to the commit.
+    required: false
+    default: ""
+  files:
+    description: >-
+      Files to copy, one `source => destination` per line, or one path when both are the same.
+    required: true
+  fragment-dir:
+    description: Directory to write the change fragment to. Defaults to `$RUNNER_TEMP/pr-changes`.
+    required: false
+    default: ""
+outputs:
+  changed:
+    description: "`true` when a file changed."
+  files:
+    description: The destinations that changed, one per line.
+  sha:
+    description: The commit of `repository` the files came from. Empty with `from`.
+runs:
+  using: node24
+  main: main.js

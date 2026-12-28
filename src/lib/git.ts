@@ -40,3 +40,6 @@ export const BOT_IDENTITY = [
   "-c",
   "user.email=41898282+github-actions[bot]@users.noreply.github.com",
 ];
+
+/** `-c` options that keep hooks from the repository or the runner's git config from running. */
+export const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];

@@ -36,4 +36,6 @@ const BOT_IDENTITY = [
 	"-c",
 	"user.email=41898282+github-actions[bot]@users.noreply.github.com"
 ];
-export { tagExists as i, authConfig as n, git as r, BOT_IDENTITY as t };
+/** `-c` options that keep hooks from the repository or the runner's git config from running. */
+const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
+export { tagExists as a, git as i, NO_HOOKS as n, authConfig as r, BOT_IDENTITY as t };

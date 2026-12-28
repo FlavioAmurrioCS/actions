@@ -20,7 +20,7 @@ import https from "node:https";
 import zlib from "node:zlib";
 import fs$1, { existsSync } from "node:fs";
 import * as fs from "fs";
-import { existsSync as existsSync$1, writeFileSync } from "fs";
+import { existsSync as existsSync$1, writeFileSync as writeFileSync$1 } from "fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { o as writeFragment, r as fragmentDir } from "./fragment.js";
@@ -37809,7 +37809,7 @@ function extractTar(archivePath, compressionMethod) {
 }
 function createTar(archiveFolder, sourceDirectories, compressionMethod) {
 	return __awaiter$1(this, void 0, void 0, function* () {
-		writeFileSync(path.join(archiveFolder, ManifestFilename), sourceDirectories.join("\n"));
+		writeFileSync$1(path.join(archiveFolder, ManifestFilename), sourceDirectories.join("\n"));
 		const { commands } = yield getCommands(compressionMethod, "create");
 		yield execCommands(commands, archiveFolder);
 	});
