@@ -1,3 +1,0 @@
-kind: Fixed
-body: '`push-to-pr` also refuses a path with `.git` in a subfolder or in another case, such as `.GIT`, which is the same folder on macOS and Windows.'
-time: 2026-12-28T00:26:44.199121-05:00

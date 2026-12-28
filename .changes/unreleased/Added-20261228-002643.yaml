@@ -1,3 +1,0 @@
-kind: Added
-body: The `sync-files` action copies chosen files from another repository or folder into the checkout. It checks every file before it copies any, and describes the changes for `sticky-pr`.
-time: 2026-12-28T00:26:43.170753-05:00
