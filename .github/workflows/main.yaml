@@ -47,7 +47,7 @@ jobs:
           # coverage-report compares the PR with its merge-base on origin/main.
           fetch-depth: 0
       # Only the build tools; versions come from .config/mise/config.toml.
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: node pnpm viteplus changie # changie: tests/changie.test.ts runs the real CLI
       - run: vp install --frozen-lockfile
@@ -118,7 +118,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # tags, for the latest release
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: changie
       - id: latest
@@ -200,7 +200,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           install_args: uv
       - run: uv build tests/fixtures/python-dist
@@ -236,7 +236,7 @@ jobs:
           # changelog-check compares the PR with its merge-base on origin/main.
           fetch-depth: 0
       # The hooks need nearly every tool in .config/mise/config.toml, so install them all.
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       - name: Install dependencies
         run: vp install --frozen-lockfile
       # Vale styles are gitignored, so a fresh checkout needs them.
