@@ -1,5 +1,8 @@
 # `actions`
 
+[![Tests](https://github.com/FlavioAmurrioCS/actions/actions/workflows/main.yaml/badge.svg?branch=main)](https://github.com/FlavioAmurrioCS/actions/actions/workflows/main.yaml?query=branch%3Amain)
+[![GitHub Release](https://img.shields.io/github/v/release/FlavioAmurrioCS/actions)](https://github.com/FlavioAmurrioCS/actions/releases)
+
 Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
 ```yaml
