@@ -24,4 +24,4 @@ function codeBlock(text, lang = "") {
 	const fence = "`".repeat(longest + 1);
 	return `${fence}${lang}\n${text}\n${fence}`;
 }
-export { runUrl as i, eventPayload as n, headSha as r, codeBlock as t };
+export { codeBlock, eventPayload, headSha, runUrl };

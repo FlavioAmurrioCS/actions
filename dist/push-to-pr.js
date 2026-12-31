@@ -1,10 +1,10 @@
-import { a as info, i as getInput, l as setOutput, s as notice } from "./core.js";
-import { t as context } from "./github.js";
+import { getInput, info, notice, setOutput } from "./core.js";
+import { context } from "./github.js";
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { i as git, n as NO_HOOKS, r as authConfig, t as BOT_IDENTITY } from "./git.js";
-import { n as eventPayload } from "./github-env.js";
-import { t as safePath } from "./paths.js";
+import { BOT_IDENTITY, NO_HOOKS, authConfig, git } from "./git.js";
+import { eventPayload } from "./github-env.js";
+import { safePath } from "./paths.js";
 // src/actions/push-to-pr.ts
 function lines(input) {
 	return input.split(/[\n,]/).map((s) => s.trim()).filter(Boolean);

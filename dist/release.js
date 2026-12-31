@@ -1,7 +1,7 @@
-import { a as info, i as getInput, l as setOutput, r as getBooleanInput, s as notice } from "./core.js";
-import { n as getOctokit, t as context } from "./github.js";
+import { getBooleanInput, getInput, info, notice, setOutput } from "./core.js";
+import { context, getOctokit } from "./github.js";
 import { readFile } from "node:fs/promises";
-import { n as stripHeading } from "./changelog.js";
+import { stripHeading } from "./changelog.js";
 // src/actions/release.ts
 const SEMVER = /^v(\d+)\.(\d+)\.(\d+)$/;
 function status(error) {

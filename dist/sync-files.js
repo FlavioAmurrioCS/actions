@@ -1,11 +1,11 @@
-import { a as info, i as getInput, l as setOutput, s as notice } from "./core.js";
+import { getInput, info, notice, setOutput } from "./core.js";
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
-import { o as writeFragment, r as fragmentDir, t as CHANGES_DIR } from "./fragment.js";
-import { i as git, n as NO_HOOKS, r as authConfig } from "./git.js";
-import { t as safePath } from "./paths.js";
-import { a as plural, c as shortSha } from "./render.js";
+import { CHANGES_DIR, fragmentDir, writeFragment } from "./fragment.js";
+import { NO_HOOKS, authConfig, git } from "./git.js";
+import { safePath } from "./paths.js";
+import { plural, shortSha } from "./render.js";
 // src/actions/sync-files.ts
 const errorText = (error) => error instanceof Error ? error.message : String(error);
 /** One line of `files`: `source => destination`, or one path for both. */
