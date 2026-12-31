@@ -1,11 +1,12 @@
-import { a as info, c as setFailed, d as warning, i as getInput, l as setOutput, p as getExecOutput, r as getBooleanInput } from "./core.js";
-import { i as XMLParser, n as parseIfNoFiles, r as addAnnotations, t as findFiles } from "./reports.js";
+import { getBooleanInput, getExecOutput, getInput, info, setFailed, setOutput, warning } from "./core.js";
+import { XMLParser } from "./glob.js";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, normalize, relative, resolve } from "node:path";
-import { o as writeFragment, r as fragmentDir } from "./fragment.js";
-import { i as runUrl, r as headSha } from "./github-env.js";
-import { a as plural } from "./render.js";
+import { addAnnotations, findFiles, parseIfNoFiles } from "./reports.js";
+import { fragmentDir, writeFragment } from "./fragment.js";
+import { headSha, runUrl } from "./github-env.js";
+import { plural } from "./render.js";
 // src/lib/diff.ts
 async function tryGit(args) {
 	const result = await getExecOutput("git", args, {

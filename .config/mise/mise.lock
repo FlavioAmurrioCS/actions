@@ -276,10 +276,10 @@ url = "https://github.com/vale-cli/vale/releases/download/v3.33.1/vale_3.33.1_ma
 url_api = "https://api.github.com/repos/vale-cli/vale/releases/assets/924166132"
 
 [[tools.viteplus]]
-version = "1.11.1"
-aube = { path = "locks/viteplus/1.11.1", digest = "sha256:7b222dc9a4e1f398bd39e45bdb8ac77e387e5853dea9f9d2be39952c1c8d62c3" }
+version = "1.12.0"
+aube = { path = "locks/viteplus/1.12.0", digest = "sha256:a4bffeebc79dce401ed72cc11575ccedfc9ced8e65a701e0b062af23a9dd01b7" }
 backend = "npm:vite-plus"
-specifiers = ["1.11.1"]
+specifiers = ["1.12.0"]
 
 [tools.viteplus.provenance]
 repository = "github.com/voidzero-dev/vite-plus"

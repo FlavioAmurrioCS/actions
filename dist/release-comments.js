@@ -1,5 +1,5 @@
-import { a as info, i as getInput, l as setOutput, r as getBooleanInput, s as notice } from "./core.js";
-import { n as getOctokit, t as context } from "./github.js";
+import { getBooleanInput, getInput, info, notice, setOutput } from "./core.js";
+import { context, getOctokit } from "./github.js";
 import { posix } from "node:path";
 import { changieDirs } from "./changie.js";
 // src/actions/release-comments.ts

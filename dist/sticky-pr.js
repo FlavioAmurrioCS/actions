@@ -1,8 +1,8 @@
-import { a as info, i as getInput, l as setOutput, s as notice } from "./core.js";
-import { n as getOctokit, t as context } from "./github.js";
-import { a as readFragments, r as fragmentDir, t as CHANGES_DIR } from "./fragment.js";
-import { i as git, r as authConfig, t as BOT_IDENTITY } from "./git.js";
-import { t as buildComment } from "./render.js";
+import { getInput, info, notice, setOutput } from "./core.js";
+import { context, getOctokit } from "./github.js";
+import { CHANGES_DIR, fragmentDir, readFragments } from "./fragment.js";
+import { BOT_IDENTITY, authConfig, git } from "./git.js";
+import { buildComment } from "./render.js";
 // src/actions/sticky-pr.ts
 const FOOTER = "This PR is updated automatically: each run replaces the branch with a fresh commit on top of the base.";
 /** Title: the input, else the only fragment's title, else a generic one. */

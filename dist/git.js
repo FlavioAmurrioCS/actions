@@ -1,4 +1,4 @@
-import { p as getExecOutput, u as setSecret } from "./core.js";
+import { getExecOutput, setSecret } from "./core.js";
 // src/lib/git.ts
 /** Runs git quietly and returns trimmed stdout; throws with stderr on failure. */
 async function git(args) {
@@ -38,4 +38,4 @@ const BOT_IDENTITY = [
 ];
 /** `-c` options that keep hooks from the repository or the runner's git config from running. */
 const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
-export { tagExists as a, git as i, NO_HOOKS as n, authConfig as r, BOT_IDENTITY as t };
+export { BOT_IDENTITY, NO_HOOKS, authConfig, git, tagExists };

@@ -18,4 +18,4 @@ function demoteHeadings(markdown) {
 		return !fence && /^#{1,5} /.test(line) ? `#${line}` : line;
 	}).join("\n");
 }
-export { stripHeading as n, demoteHeadings as t };
+export { demoteHeadings, stripHeading };

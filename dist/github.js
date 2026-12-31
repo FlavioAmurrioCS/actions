@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "fs";
 import { EOL } from "os";
-import { C as require_tunnel, D as __toESM, S as require_undici, w as __commonJSMin } from "./core.js";
+import { __commonJSMin, __toESM, require_tunnel, require_undici } from "./core.js";
 import { createRequire as __createRequire } from "node:module";
 function __require() {
 	const require = __createRequire(import.meta.url);
@@ -3584,4 +3584,4 @@ const context = new Context();
 function getOctokit(token, options, ...additionalPlugins) {
 	return new (GitHub.plugin(...additionalPlugins))(getOctokitOptions(token, options));
 }
-export { getOctokit as n, context as t };
+export { context, getOctokit };

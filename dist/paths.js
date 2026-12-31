@@ -8,4 +8,4 @@ function safePath(path, root = "repository") {
 	if (parts.some((part) => part.toLowerCase() === ".git")) throw new Error(`paths can't be in .git, got "${path}"`);
 	return clean;
 }
-export { safePath as t };
+export { safePath };

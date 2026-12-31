@@ -17929,4 +17929,4 @@ function notice(message, properties = {}) {
 function info(message) {
 	process.stdout.write(message + os.EOL);
 }
-export { require_tunnel as C, __toESM as D, __require as E, require_undici as S, __exportAll as T, summary as _, info as a, HttpClientError as b, setFailed as c, warning as d, exec as f, which as g, rmRF as h, getInput as i, setOutput as l, mkdirP as m, error as n, isDebug as o, getExecOutput as p, getBooleanInput as r, notice as s, debug as t, setSecret as u, BearerCredentialHandler as v, __commonJSMin as w, HttpCodes as x, HttpClient as y };
+export { BearerCredentialHandler, HttpClient, HttpClientError, HttpCodes, __commonJSMin, __exportAll, __require, __toESM, debug, error, exec, getBooleanInput, getExecOutput, getInput, info, isDebug, mkdirP, notice, require_tunnel, require_undici, rmRF, setFailed, setOutput, setSecret, summary, warning, which };

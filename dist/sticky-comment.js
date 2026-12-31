@@ -1,8 +1,8 @@
-import { _ as summary, a as info, d as warning, i as getInput, l as setOutput, s as notice } from "./core.js";
-import { n as getOctokit$1, t as context } from "./github.js";
-import { a as readFragments, r as fragmentDir } from "./fragment.js";
-import { i as runUrl } from "./github-env.js";
-import { i as parseRuns, n as commentMarker, r as compareRuns, s as renderSummary, t as buildComment } from "./render.js";
+import { getInput, info, notice, setOutput, summary, warning } from "./core.js";
+import { context, getOctokit as getOctokit$1 } from "./github.js";
+import { fragmentDir, readFragments } from "./fragment.js";
+import { runUrl } from "./github-env.js";
+import { buildComment, commentMarker, compareRuns, parseRuns, renderSummary } from "./render.js";
 // src/actions/sticky-comment.ts
 const STATES = [
 	"complete",
