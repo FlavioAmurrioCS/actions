@@ -2,6 +2,7 @@
 
 [![Tests](https://github.com/FlavioAmurrioCS/actions/actions/workflows/main.yaml/badge.svg?branch=main)](https://github.com/FlavioAmurrioCS/actions/actions/workflows/main.yaml?query=branch%3Amain)
 [![GitHub Release](https://img.shields.io/github/v/release/FlavioAmurrioCS/actions)](https://github.com/FlavioAmurrioCS/actions/releases)
+[![npm version](https://img.shields.io/npm/v/@flavioamurriocs/actions.svg)](https://www.npmjs.com/package/@flavioamurriocs/actions)
 
 Small, reusable GitHub Actions ("Lego pieces") written in TypeScript.
 
