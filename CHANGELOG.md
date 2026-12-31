@@ -1,5 +1,11 @@
 # actions Change Log
 
+## v1.10.1 - 2026-12-31
+
+### Dependencies
+
+- Update Vite+
+
 ## v1.10.0 - 2026-12-28
 
 ### Added
